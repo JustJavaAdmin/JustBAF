@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: JustBAF
+
+  datasource:
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/justbaf}
+    username: ${JDBC_DATABASE_USERNAME:postgres}
+    password: ${JDBC_DATABASE_PASSWORD:alaopost}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: false
+
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            issuer-uri: ${ISSUER_URI:https://ngcloak.justjava.tech/realms/ProcessManagement}
+            user-name-attribute: preferred_username
+        registration:
+          keycloak:
+            provider: keycloak
+            client-id: ${KEYCLOAK_CLIENT_ID:processManager}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET:eVZK3NOMchlB4lY2Qy0ecLRph9vLg4NC}
+            authorization-grant-type: authorization_code
+            scope: openid, profile, email
+
+server:
+  port: 9000
+  forward-headers-strategy: native

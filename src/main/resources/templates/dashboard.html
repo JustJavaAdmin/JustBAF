@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>JustBAF - Dashboard</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; }
+        header { display: flex; justify-content: space-between; align-items: center;
+                 padding: 14px 28px; background: #1f2937; color: #fff; }
+        header h1 { font-size: 20px; margin: 0; }
+        button { padding: 8px 16px; border: 0; border-radius: 6px; background: #ef4444;
+                 color: #fff; font-size: 14px; cursor: pointer; }
+        main { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+        .card { background: #fff; border-radius: 10px; padding: 24px;
+                box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    </style>
+</head>
+<body>
+<header>
+    <h1>JustBAF</h1>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Logout</button>
+    </form>
+</header>
+<main>
+    <div class="card">
+        <h2>Welcome, <span th:text="${name}">User</span></h2>
+        <p>Username: <strong th:text="${username}">username</strong></p>
+        <p th:if="${email}">Email: <strong th:text="${email}">email</strong></p>
+        <p>Your JustBAF skeleton is running.</p>
+    </div>
+</main>
+</body>
+</html>
