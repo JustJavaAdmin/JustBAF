@@ -1,0 +1,8 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Choose your workspace')}"></head><body>
+<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace"><p class="eyebrow">YOUR ORGANIZATION</p><h1>Choose your workspace</h1><p class="lead">Your access and available services follow the workspace you select.</p>
+<div class="empty card" th:if="${memberships.isEmpty()}"><h2>No active workspace yet</h2><p>Ask your tenant administrator to activate your membership. Signing in does not automatically grant business access.</p></div>
+<div class="feature-grid"><article class="card" th:each="membership : ${memberships}"><span class="step">AUTHORIZED MEMBERSHIP</span><h2 th:text="${membership.tenantName}"></h2><p th:text="${membership.organizationName}"></p><form th:action="@{/workspace/select}" method="post"><input type="hidden" name="membershipId" th:value="${membership.id}"><button class="button" type="submit">Enter workspace <span aria-hidden="true">→</span></button></form></article></div>
+<p><a th:href="@{/administration}">Administrator access and setup status</a></p>
+</main></body></html>

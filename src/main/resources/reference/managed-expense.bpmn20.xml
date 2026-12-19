@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" targetNamespace="https://justjava.tech/justbaf/managed">
+  <process id="configuredExpenseApproval" name="Configured expense approval" isExecutable="true">
+    <startEvent id="start"/>
+    <sequenceFlow id="submit" sourceRef="start" targetRef="approveExpense"/>
+    <userTask id="approveExpense" name="Review expense"/>
+    <sequenceFlow id="reviewed" sourceRef="approveExpense" targetRef="routeDecision"/>
+    <exclusiveGateway id="routeDecision" default="rejected"/>
+    <sequenceFlow id="approved" sourceRef="routeDecision" targetRef="notifyRequester">
+      <conditionExpression xsi:type="tFormalExpression"><![CDATA[${approved}]]></conditionExpression>
+    </sequenceFlow>
+    <sequenceFlow id="rejected" sourceRef="routeDecision" targetRef="rejectedEnd"/>
+    <serviceTask id="notifyRequester" name="Queue requester notification"/>
+    <sequenceFlow id="notified" sourceRef="notifyRequester" targetRef="approvedEnd"/>
+    <endEvent id="approvedEnd" name="Approved"/>
+    <endEvent id="rejectedEnd" name="Rejected"/>
+  </process>
+</definitions>

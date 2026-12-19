@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL"
+             targetNamespace="https://justjava.tech/justbaf/reference">
+  <process id="expenseApproval" name="Expense approval" isExecutable="true">
+    <startEvent id="start"/>
+    <sequenceFlow id="toApproval" sourceRef="start" targetRef="approveExpense"/>
+    <userTask id="approveExpense" name="Review expense claim"/>
+    <sequenceFlow id="toEnd" sourceRef="approveExpense" targetRef="end"/>
+    <endEvent id="end"/>
+  </process>
+</definitions>

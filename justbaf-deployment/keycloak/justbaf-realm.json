@@ -1,0 +1,104 @@
+{
+    "realm":  "justbaf",
+    "enabled":  true,
+    "registrationAllowed":  false,
+    "resetPasswordAllowed":  true,
+    "clients":  [
+                    {
+                        "clientId":  "justbaf-web",
+                        "enabled":  true,
+                        "publicClient":  false,
+                        "secret":  "${LOCAL_OIDC_SECRET}",
+                        "standardFlowEnabled":  true,
+                        "directAccessGrantsEnabled":  false,
+                        "redirectUris":  [
+                                             "http://localhost:${LOCAL_HTTP_PORT}/login/oauth2/code/keycloak"
+                                         ],
+                        "webOrigins":  [
+                                           "http://localhost:${LOCAL_HTTP_PORT}"
+                                       ],
+                        "attributes":  {
+                                           "pkce.code.challenge.method":  "S256",
+                                           "post.logout.redirect.uris":  "http://localhost:${LOCAL_HTTP_PORT}/"
+                                       }
+                    }
+                ],
+    "users":  [
+                  {
+                      "username":  "alice",
+                      "enabled":  true,
+                      "emailVerified":  true,
+                      "firstName":  "Alice",
+                      "lastName":  "Requester",
+                      "email":  "alice@example.invalid",
+                      "requiredActions":  [
+                                              "UPDATE_PASSWORD"
+                                          ],
+                      "credentials":  [
+                                          {
+                                              "type":  "password",
+                                              "value":  "local-alice-change-me",
+                                              "temporary":  true
+                                          }
+                                      ],
+                      "id":  "11111111-0000-4000-8000-000000000001"
+                  },
+                  {
+                      "username":  "helen",
+                      "enabled":  true,
+                      "emailVerified":  true,
+                      "firstName":  "Helen",
+                      "lastName":  "Approver",
+                      "email":  "helen@example.invalid",
+                      "requiredActions":  [
+                                              "UPDATE_PASSWORD"
+                                          ],
+                      "credentials":  [
+                                          {
+                                              "type":  "password",
+                                              "value":  "local-helen-change-me",
+                                              "temporary":  true
+                                          }
+                                      ],
+                      "id":  "11111111-0000-4000-8000-000000000002"
+                  },
+                  {
+                      "username":  "bruno",
+                      "enabled":  true,
+                      "emailVerified":  true,
+                      "firstName":  "Bruno",
+                      "lastName":  "Requester",
+                      "email":  "bruno@example.invalid",
+                      "requiredActions":  [
+                                              "UPDATE_PASSWORD"
+                                          ],
+                      "credentials":  [
+                                          {
+                                              "type":  "password",
+                                              "value":  "local-bruno-change-me",
+                                              "temporary":  true
+                                          }
+                                      ],
+                      "id":  "11111111-0000-4000-8000-000000000003"
+                  },
+                  {
+                      "username":  "fatima",
+                      "enabled":  true,
+                      "emailVerified":  true,
+                      "firstName":  "Fatima",
+                      "lastName":  "Approver",
+                      "email":  "fatima@example.invalid",
+                      "requiredActions":  [
+                                              "UPDATE_PASSWORD"
+                                          ],
+                      "credentials":  [
+                                          {
+                                              "type":  "password",
+                                              "value":  "local-fatima-change-me",
+                                              "temporary":  true
+                                          }
+                                      ],
+                      "id":  "11111111-0000-4000-8000-000000000004"
+                  }
+              ]
+}

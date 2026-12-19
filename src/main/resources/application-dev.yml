@@ -1,0 +1,5 @@
+# Native/local development only. Inherits the application's datasource and OIDC settings.
+# Boot once against the intended development database to create/upgrade Flowable tables.
+# Production keeps schema updates disabled and uses a separate migration identity.
+flowable:
+  database-schema-update: true

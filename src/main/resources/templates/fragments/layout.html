@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title + ' · JustBAF'}">JustBAF</title>
+  <link rel="stylesheet" th:href="@{/css/justbaf.css}">
+  <link rel="stylesheet" th:href="@{/css/scope.css}">
+  <link rel="stylesheet" th:href="@{/css/configuration.css}">
+  <script th:src="@{/js/experience.js}" defer></script>
+</head>
+<body>
+<div th:fragment="header"><header class="topbar">
+  <a class="brand" th:href="@{/workspace/services}"><span class="brand-mark" aria-hidden="true">J</span>JustBAF<span class="brand-caption">Business automation</span></a>
+  <nav aria-label="Workspace"><a th:href="@{/workspace/services}">Services</a><a th:href="@{/workspace/workflows}">Requests &amp; tasks</a><a th:if="${configurationAccess == true}" th:href="@{/admin/configuration}">Configuration</a><a th:if="${authorityAccess == true}" th:href="@{/admin/authority}">Authority</a><a th:if="${auditAccess == true}" th:href="@{/admin/audit}">Audit</a><a th:href="@{/dashboard}">Switch workspace</a></nav>
+  <span class="scope-label" th:if="${workspaceName}" th:text="${workspaceName}"></span>
+  <form th:action="@{/logout}" method="post"><button class="button button-quiet" type="submit">Sign out</button></form>
+</header><nav class="reference-nav" th:fragment="referenceNav" aria-label="Expense reference"><a th:href="@{/workspace/catalogue}">Expense reference service</a><a th:href="@{/workspace/requests}">Expense reference requests</a></nav></div>
+</body></html>

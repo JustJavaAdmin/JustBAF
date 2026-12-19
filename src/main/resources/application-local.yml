@@ -1,0 +1,22 @@
+spring:
+  datasource:
+    url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5433/justbaf}
+    username: postgres
+    password: ${JDBC_DATABASE_PASSWORD:020775Rashy!}
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            issuer-uri: http://localhost:8081/realms/justbaf
+        registration:
+          keycloak:
+            client-id: justbaf-web
+            client-secret: ${LOCAL_OIDC_SECRET}
+flowable:
+  database-schema-update: true
+justbaf:
+  bootstrap:
+    enabled: true
+server:
+  port: ${LOCAL_HTTP_PORT:19090}

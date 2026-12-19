@@ -1,0 +1,13 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Administration')}"></head><body>
+<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace"><p class="eyebrow">ORGANIZATION SETUP</p><h1>Administration</h1>
+<p class="lead">Administrative assignments are separate from your business workspaces.</p>
+<section class="card" th:if="${!administration.enabled}"><h2>Administration is being prepared</h2><p>Provisioning is not enabled in this environment. Your existing workspace access is unchanged.</p></section>
+<th:block th:if="${administration.enabled}">
+<section class="card" th:if="${!administration.platformEligible and !administration.tenantEligible}"><h2>Administrator access required</h2><p>Ask your identity administrator to review your JustBAF administrator role. Signing in does not grant administrative access.</p></section>
+<section class="card" th:if="${(administration.platformEligible or administration.tenantEligible) and !administration.platformAssigned and administration.tenants.isEmpty()}"><h2>Awaiting administrator assignment</h2><p>Your administrator role is recognized. An approved application assignment is also required. Contact your platform administrator; signing out and back in refreshes newly assigned identity roles.</p></section>
+<section class="card" th:if="${administration.platformAssigned}"><h2>Platform assignment recognized</h2><p>Your platform entitlement is active. The tenant provisioning wizard is not yet available. This assignment does not grant access to business records.</p></section>
+<section th:if="${!administration.tenants.isEmpty()}"><h2>Your administrative assignments</h2><p>Assignments are shown for review. Tenant management commands are not yet available.</p><div class="feature-grid"><article class="card" th:each="tenant : ${administration.tenants}"><h3 th:text="${tenant.name}"></h3><p>Status: <span th:text="${tenant.status}"></span></p></article></div><p th:if="${administration.tenants.size() == 101}">This preview shows at most 101 assignments. Full searchable administration is pending.</p></section>
+</th:block><p><a th:href="@{/dashboard}">Return to workspace selection</a></p>
+</main></body></html>

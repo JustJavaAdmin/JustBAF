@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Business, moving forward')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">J</span>JustBAF</a><a class="button button-quiet" th:href="@{/dashboard}">Sign in</a></header>
+<main id="main" class="landing">
+  <section class="hero"><p class="eyebrow">THE BUSINESS AUTOMATION FRAMEWORK</p><h1>Less friction.<br>More forward motion.</h1><p class="hero-copy">Bring requests, approvals and business processes into one accountable workspace. Give people clarity and keep every decision connected to its evidence.</p><a class="button" th:href="@{/dashboard}">Open your workspace <span aria-hidden="true">→</span></a><p class="secondary">Secure sign-in through your organization’s identity provider.</p></section>
+  <section class="feature-grid" aria-label="Platform principles">
+    <article class="card"><span class="step">01 / PEOPLE</span><h2>The right work. The right person.</h2><p>Organizational responsibilities and current authority guide accountable decisions.</p></article>
+    <article class="card"><span class="step">02 / PROCESS</span><h2>A clear path from request to result.</h2><p>Follow business requests and see the work that needs your attention.</p></article>
+    <article class="card"><span class="step">03 / EVIDENCE</span><h2>Decisions with a record.</h2><p>Keep business context, outcomes and attributable actions connected.</p></article>
+  </section>
+</main><footer class="footer">JustJava Consultancy · JustBAF</footer>
+</body></html>

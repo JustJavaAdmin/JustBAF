@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: ${JDBC_DATABASE_URL}
+    username: ${JDBC_DATABASE_USERNAME}
+    password: ${JDBC_DATABASE_PASSWORD}
+  flyway:
+    url: ${JDBC_DATABASE_URL}
+    user: ${MIGRATION_DATABASE_USERNAME}
+    password: ${MIGRATION_DATABASE_PASSWORD}
+  security:
+    oauth2:
+      client:
+        provider:
+          keycloak:
+            issuer-uri: ${ISSUER_URI}
+        registration:
+          keycloak:
+            client-id: ${KEYCLOAK_CLIENT_ID}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: lax
+flowable:
+  database-schema-update: false
+justbaf:
+  bootstrap:
+    enabled: false

@@ -1,4 +1,4 @@
-package com.justjava.JustBAF;
+package com.justjava.justbaf;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

@@ -1,0 +1,19 @@
+# ADR-003: shared direct authority and guarded administration
+
+Amendment: subsequent UI remediation adds idempotent browser creation receipts, effective-state/change-evidence presentation and searchable administration. The original API's separate-POST creation semantics remain compatible. See [the remediation contracts](../api/ui-remediation-contracts.md).
+
+Date: 18 December 2026. Status: implemented baseline; full M02 remains open.
+
+Both the original expense reference and configurable workflows now use the public `security::api` `AuthorityService`. Assignment selects the lowest sufficient live grant in the selected organization. Two different holders at that minimum are ambiguous and fail closed. Multiple grants for the same holder do not create ambiguity. Completion independently requires a current sufficient grant for the actual actor; previous assignment alone is insufficient.
+
+Authority is scoped by tenant, organization, active membership, action, positive decimal amount, uppercase currency and a half-open UTC validity interval. Grant status must be ACTIVE. Queries use PostgreSQL statement time after acquiring the tenant authorization guard, avoiding transaction-start time becoming stale while waiting for that guard. Initiators cannot approve themselves. The public policy port covers direct grants; positions, responsibilities, delegates, acting capacity and committee decisions remain unimplemented.
+
+`authority.manage` is separate from configuration and release permissions. Managers can list scoped grants/members, grant another active member authority, and revoke a grant with its expected revision. A reason is required for each mutation. Grant dimensions are fixed through these APIs; replacement requires another grant and explicit revocation of the old one. Overlapping grants are independent. Creation is not an idempotent command: each accepted POST creates a distinct grant. Revocation is revision-checked and a stale/repeated command returns 409.
+
+Grant/revocation metadata is stored on the grant and an attributable append-only business audit event is written in the same transaction. Revocation retains the record, increments its revision and affects subsequent authority checks. It does not alter past decisions, automatically reassign existing tasks, or revoke a different overlapping grant. There is no authority management permission editor or automatic production bootstrap. The local fixture grants management to Alice and Bruno only.
+
+Application operations lock the tenant authorization guard before rechecking membership and permissions. V5 also makes grant mutations, membership updates/deletes, module permission mutations and tenant status updates participate in the guard at the database level. Tenant/membership/grant identities cannot be relocated through the grant/membership trigger. Administrative SQL must acquire guards first, in deterministic tenant order, before changing rows; row triggers preserve serialization but cannot remove every possible deadlock from arbitrary SQL lock orders. Retry a rolled-back transaction as a whole after a transient database failure. Identity provisioning and organization mutation APIs remain future work.
+
+The administration screen reuses the shared responsive navy/teal interface, labels every input, escapes member data, includes CSRF tokens, explains overlap/expiry behavior, and provides an explicit reason form before revocation. UTC timestamps are entered explicitly. Validation errors preserve grant input. Automated rendering is not visual, keyboard, screen-reader or usability acceptance.
+
+V5 extends existing grants without modifying V1–V4 or engine artifacts. Existing grants start ACTIVE at revision zero; historical creator/reason fields remain nullable rather than inventing evidence. Runtime grant scripts add INSERT/UPDATE on the authority table. Production permission assignment remains an explicit deployment/administration responsibility.

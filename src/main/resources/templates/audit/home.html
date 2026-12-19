@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Audit explorer')}"></head>
+<body><a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace audit-workspace">
+  <div class="page-heading"><div><p class="eyebrow">GOVERNANCE / BUSINESS EVIDENCE</p><h1>Audit explorer</h1><p class="lead">Trace decisions and changes within your current organization.</p></div></div>
+  <section class="card" aria-labelledby="search-title"><h2 id="search-title">Find an event</h2><p class="secondary">Filters match exact values. Times use UTC; the start is included and the end is excluded.</p>
+    <form method="get" th:action="@{/admin/audit}" class="audit-filters">
+      <div class="editor-grid">
+        <label>Action<input name="action" maxlength="100" placeholder="AuthorityRevoked" th:value="${filters['action']}"></label>
+        <label>Resource ID<input name="resourceId" maxlength="255" th:value="${filters['resourceId']}"></label>
+        <label>Actor member ID<input name="actorId" placeholder="Member UUID" th:value="${filters['actorId']}"></label>
+        <label>Correlation ID<input name="correlationId" placeholder="Correlation UUID" th:value="${filters['correlationId']}"></label>
+        <label>From (UTC)<input name="from" placeholder="2026-12-18T00:00:00Z" th:value="${filters['from']}"></label>
+        <label>Until (UTC)<input name="until" placeholder="2026-12-19T00:00:00Z" th:value="${filters['until']}"></label>
+        <label>Events per page<input name="limit" type="number" min="1" max="100" required th:value="${filters['limit'] ?: '25'}"></label>
+      </div><div class="form-actions"><a class="button button-quiet" th:href="@{/admin/audit}">Clear filters</a><button class="button" type="submit">Search events</button></div>
+    </form>
+  </section>
+  <div class="audit-error" th:if="${error}" role="alert"><h2>Review your filters</h2><p th:text="${error}"></p><p>Correct the fields above or clear the filters to restart.</p></div>
+  <section class="studio-section" aria-labelledby="results-title"><div class="page-heading"><h2 id="results-title">Business audit trail</h2><span role="status" th:text="${page.events.size() + ' events on this page'}"></span></div>
+    <p class="secondary">Newest events appear first. Actor names are current directory labels; member IDs identify the recorded actor. This view contains immutable business audit metadata, without business form values or security-denial records.</p>
+    <div class="card" th:if="${page.events.isEmpty() and error == null}"><h3>No matching events</h3><p>Try a wider time range or fewer exact-match filters.</p></div>
+    <div class="audit-events"><article class="card" th:each="event : ${page.events}">
+      <div class="audit-heading"><h3 th:text="${event.action}"></h3><span class="badge" th:text="${event.outcome}"></span></div>
+      <dl class="audit-details">
+        <div><dt>Occurred at (UTC)</dt><dd><time th:datetime="${event.occurredAt}" th:text="${event.occurredAt}"></time></dd></div>
+        <div><dt>Actor</dt><dd><span th:text="${event.actorName}"></span><code th:text="${event.actorId}"></code></dd></div>
+        <div><dt>Resource</dt><dd><code th:text="${event.resourceId}"></code></dd></div>
+        <div><dt>Correlation</dt><dd><code th:text="${event.correlationId}"></code></dd></div>
+      </dl><p class="audit-identity">Event <code th:text="${event.id}"></code></p>
+    </article></div>
+    <nav class="form-actions" aria-label="Audit pagination" th:if="${page.nextCursor != null}"><a class="button" th:href="@{/admin/audit(action=${filters['action']},resourceId=${filters['resourceId']},actorId=${filters['actorId']},correlationId=${filters['correlationId']},from=${filters['from']},until=${filters['until']},limit=${filters['limit']},cursor=${page.nextCursor})}">Older events</a></nav>
+  </section>
+<script src="/js/audit-experience.js" defer></script></main></body></html>

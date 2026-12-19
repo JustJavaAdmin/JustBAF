@@ -1,0 +1,16 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><body>
+<div th:fragment="fields" class="dynamic-fields">
+  <div class="field" th:each="f : ${fields}">
+    <label th:if="${f.editable}" th:for="${'data-'+f.field.key}"><span th:text="${f.field.label}"></span><span class="secondary" th:if="${f.editable and f.field.required}">Required</span></label>
+    <span th:unless="${f.editable}" class="readonly-label" th:id="${'label-'+f.field.key}" th:text="${f.field.label}"></span><div th:unless="${f.editable}" th:aria-labelledby="${'label-'+f.field.key}" class="readonly-value" th:id="${'data-'+f.field.key}" th:text="${values[f.field.key] != null ? values[f.field.key] : '—'}"></div>
+    <th:block th:if="${f.editable}" th:switch="${f.field.type}">
+      <textarea th:case="'LONG_TEXT'" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:required="${f.field.required}" th:maxlength="${f.field.maxLength ?: 4000}" rows="4" th:text="${values[f.field.key]}"></textarea>
+      <select th:case="'ENUM'" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:required="${f.field.required}"><option value="">Select a choice</option><option th:each="choice : ${f.field.options}" th:value="${choice}" th:text="${choice}" th:selected="${choice == values[f.field.key]}"></option></select>
+      <select th:case="'BOOLEAN'" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:required="${f.field.required}"><option value="">Select a choice</option><option value="true" th:selected="${values[f.field.key] != null and #strings.toString(values[f.field.key]) == 'true'}">Yes</option><option value="false" th:selected="${values[f.field.key] != null and #strings.toString(values[f.field.key]) == 'false'}">No</option></select>
+      <input th:case="'DATE'" type="date" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:value="${values[f.field.key]}" th:required="${f.field.required}">
+      <input th:case="'DECIMAL'" type="number" inputmode="decimal" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:value="${values[f.field.key]}" th:required="${f.field.required}" th:step="${f.step}" th:min="${f.field.minimum}" th:max="${f.field.maximum}">
+      <input th:case="'INTEGER'" type="number" inputmode="numeric" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:value="${values[f.field.key]}" th:required="${f.field.required}" step="1" th:min="${f.field.minimum}" th:max="${f.field.maximum}">
+      <input th:case="*" type="text" th:id="${'data-'+f.field.key}" th:name="${'data.'+f.field.key}" th:value="${values[f.field.key]}" th:required="${f.field.required}" th:maxlength="${f.field.maxLength ?: 500}">
+    </th:block>
+  </div>
+</div></body></html>
