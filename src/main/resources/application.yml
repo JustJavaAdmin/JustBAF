@@ -1,3 +1,4 @@
+
 spring:
   application:
     name: JustBAF
@@ -5,7 +6,7 @@ spring:
   datasource:
     url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/justbaf}
     username: ${JDBC_DATABASE_USERNAME:postgres}
-    password: ${JDBC_DATABASE_PASSWORD:020775Rashy!}
+    password: ${JDBC_DATABASE_PASSWORD}
     driver-class-name: org.postgresql.Driver
     hikari:
       connection-timeout: 30000
@@ -35,7 +36,7 @@ spring:
           keycloak:
             provider: keycloak
             client-id: ${KEYCLOAK_CLIENT_ID:processManager}
-            client-secret: ${KEYCLOAK_CLIENT_SECRET:eVZK3NOMchlB4lY2Qy0ecLRph9vLg4NC}
+            client-secret: ${KEYCLOAK_CLIENT_SECRET}
             authorization-grant-type: authorization_code
             scope: openid, profile, email
 
