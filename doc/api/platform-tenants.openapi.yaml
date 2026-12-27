@@ -1,0 +1,133 @@
+openapi: 3.1.0
+info:
+  title: JustBAF platform tenant setup
+  version: 1.0.0
+  description: Local PROVISIONING intent only. No IAM delivery, business membership or tenant activation. Disabled by default.
+security:
+  - session: []
+paths:
+  /api/v1/platform/tenants:
+    get:
+      operationId: searchPlatformTenants
+      parameters:
+        - {name: query, in: query, schema: {type: string, maxLength: 160}}
+        - name: status
+          in: query
+          schema: {$ref: '#/components/schemas/TenantStatus'}
+        - {name: before, in: query, schema: {type: string, format: date-time}, description: Supply together with beforeId}
+        - {name: beforeId, in: query, schema: {type: string, format: uuid}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 20}}
+      responses:
+        '200':
+          description: Bounded metadata page with keyset continuation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Page'}
+        '403': {description: Platform authorization or recent MFA denied}
+        '422': {description: Invalid filters}
+        '503': {description: IAM or restricted control connection unavailable}
+    post:
+      operationId: createTenantSetup
+      description: Strict JSON limited to 10000 characters. Duplicate fields and trailing JSON rejected. Same command and canonical payload replay; changed input conflicts. Intended email is not an identity.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Create'}
+      responses:
+        '201':
+          description: Local intent committed; identity provisioning remains pending
+          headers:
+            Location: {schema: {type: string}, description: Protected tenant-detail API URL}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Created'}
+        '200':
+          description: Existing result replayed after current authorization recheck
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Created'}
+        '403': {description: Current platform entitlement, IAM role, recent MFA or CSRF denied}
+        '409': {description: Duplicate tenant key or command key with changed input}
+        '422': {description: Strict setup validation failed}
+        '503': {description: IAM or restricted database unavailable; preserve command key after uncertainty}
+  /api/v1/platform/tenants/{id}:
+    get:
+      operationId: platformTenantDetail
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Administrative metadata; setup fields null for legacy tenants
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Detail'}
+        '403': {description: Current platform authorization denied}
+        '404': {description: Tenant unavailable}
+        '503': {description: IAM or restricted connection unavailable}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: JSESSIONID}
+    csrf: {type: apiKey, in: header, name: X-CSRF-TOKEN}
+  schemas:
+    TenantStatus:
+      type: string
+      enum: [PROVISIONING, ACTIVE, SUSPENDED, OFFBOARDING, ARCHIVED]
+    Create:
+      type: object
+      additionalProperties: false
+      required: [commandKey, tenantKey, tenantName, organizationCode, organizationName, timeZone, currency, administratorName, administratorEmail, reason]
+      properties:
+        commandKey: {type: string, format: uuid}
+        tenantKey: {type: string, minLength: 3, maxLength: 80, pattern: '^[A-Za-z][A-Za-z0-9-]{2,79}$'}
+        tenantName: {type: string, minLength: 1, maxLength: 160}
+        organizationCode: {type: string, minLength: 2, maxLength: 80, pattern: '^[A-Za-z][A-Za-z0-9_-]{1,79}$'}
+        organizationName: {type: string, minLength: 1, maxLength: 160}
+        timeZone: {type: string, minLength: 1, maxLength: 100, description: Named zone recognized by Java and PostgreSQL}
+        currency: {type: string, minLength: 3, maxLength: 3, description: Registered ISO currency; case normalized}
+        administratorName: {type: string, minLength: 1, maxLength: 160}
+        administratorEmail: {type: string, format: email, maxLength: 254}
+        reason: {type: string, minLength: 1, maxLength: 1000}
+    Created:
+      type: object
+      additionalProperties: false
+      required: [tenantId, setupId, replayed]
+      properties:
+        tenantId: {type: string, format: uuid}
+        setupId: {type: string, format: uuid}
+        replayed: {type: boolean}
+    Tenant:
+      type: object
+      additionalProperties: false
+      required: [id, tenantKey, name, status, revision, createdAt, setupId, setupState]
+      properties:
+        id: {type: string, format: uuid}
+        tenantKey: {type: string}
+        name: {type: string}
+        status: {$ref: '#/components/schemas/TenantStatus'}
+        revision: {type: integer, format: int64}
+        createdAt: {type: string, format: date-time}
+        setupId: {type: [string, 'null'], format: uuid}
+        setupState: {type: [string, 'null'], enum: [WAITING_FOR_IDENTITY_PROVISIONING, null]}
+    Page:
+      type: object
+      required: [tenants, nextBefore, nextBeforeId]
+      properties:
+        tenants: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Tenant'}}
+        nextBefore: {type: [string, 'null'], format: date-time}
+        nextBeforeId: {type: [string, 'null'], format: uuid}
+    Detail:
+      type: object
+      additionalProperties: false
+      required: [tenant, organizationName, organizationCode, timeZone, currency, administratorName, administratorEmail]
+      properties:
+        tenant: {$ref: '#/components/schemas/Tenant'}
+        organizationName: {type: [string, 'null']}
+        organizationCode: {type: [string, 'null']}
+        timeZone: {type: [string, 'null']}
+        currency: {type: [string, 'null']}
+        administratorName: {type: [string, 'null']}
+        administratorEmail: {type: [string, 'null']}

@@ -1,13 +1,101 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head th:replace="~{fragments/layout :: head('Administration')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace"><p class="eyebrow">ORGANIZATION SETUP</p><h1>Administration</h1>
-<p class="lead">Administrative assignments are separate from your business workspaces.</p>
-<section class="card" th:if="${!administration.enabled}"><h2>Administration is being prepared</h2><p>Provisioning is not enabled in this environment. Your existing workspace access is unchanged.</p></section>
-<th:block th:if="${administration.enabled}">
-<section class="card" th:if="${!administration.platformEligible and !administration.tenantEligible}"><h2>Administrator access required</h2><p>Ask your identity administrator to review your JustBAF administrator role. Signing in does not grant administrative access.</p></section>
-<section class="card" th:if="${(administration.platformEligible or administration.tenantEligible) and !administration.platformAssigned and administration.tenants.isEmpty()}"><h2>Awaiting administrator assignment</h2><p>Your administrator role is recognized. An approved application assignment is also required. Contact your platform administrator; signing out and back in refreshes newly assigned identity roles.</p></section>
-<section class="card" th:if="${administration.platformAssigned}"><h2>Platform assignment recognized</h2><p>Your platform entitlement is active. The tenant provisioning wizard is not yet available. This assignment does not grant access to business records.</p></section>
-<section th:if="${!administration.tenants.isEmpty()}"><h2>Your administrative assignments</h2><p>Assignments are shown for review. Tenant management commands are not yet available.</p><div class="feature-grid"><article class="card" th:each="tenant : ${administration.tenants}"><h3 th:text="${tenant.name}"></h3><p>Status: <span th:text="${tenant.status}"></span></p></article></div><p th:if="${administration.tenants.size() == 101}">This preview shows at most 101 assignments. Full searchable administration is pending.</p></section>
-</th:block><p><a th:href="@{/dashboard}">Return to workspace selection</a></p>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Administration')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view">
+  <div class="page-heading">
+    <div>
+      <h1 th:text="${administration.platformAssigned ? 'Platform overview' : 'Tenant access'}">Tenant access</h1>
+      <p class="lead" th:if="${administration.platformAssigned}">Set up tenants and review their access. Business records stay in their own workspaces.</p>
+      <p class="lead" th:unless="${administration.platformAssigned}">Manage people and access for the tenants assigned to you.</p>
+    </div>
+    <a class="button button-secondary" th:if="${administration.enabled and (administration.platformEligible or administration.tenantEligible)}"
+       th:href="@{/administration/reauthenticate(returnTo='/administration')}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg>Verify your identity</a>
+  </div>
+  <section class="card pf-message" th:if="${!administration.enabled}">
+    <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#settings"></use></svg></span>
+    <h2>Administration is being prepared</h2>
+    <p>Setup is unavailable in this environment. You can still use your existing workspaces.</p>
+  </section>
+  <th:block th:if="${administration.enabled}">
+    <section class="card pf-message" th:if="${!administration.platformEligible and !administration.tenantEligible}">
+      <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg></span>
+      <h2>Administrator access required</h2>
+      <p>If you expected to manage a tenant, ask your identity administrator to check your JustBAF role.</p>
+      <a class="button button-secondary" th:href="@{/onboarding}">Check my invitations</a>
+    </section>
+    <section class="card pf-message" th:if="${(administration.platformEligible or administration.tenantEligible) and !administration.platformAssigned and administration.tenants.isEmpty()}">
+      <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg></span>
+      <h2>Awaiting administrator assignment</h2>
+      <p>We recognize your administrator role. Check for an invitation or ask your platform administrator to confirm your assignment.</p>
+      <a class="button button-secondary" th:href="@{/onboarding}">Review my invitations</a>
+    </section>
+    <section class="card pf-hub" th:if="${administration.platformAssigned}" aria-labelledby="platform-title">
+      <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#layers"></use></svg></span>
+      <div>
+        <h2 id="platform-title">Tenant management</h2>
+        <p>Find a tenant, review its setup or create a new one.</p>
+      </div>
+      <a class="button" th:href="@{/platform/tenants}">Manage tenants <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+    </section>
+    <section class="pf-assignments" th:if="${!administration.tenants.isEmpty()}" aria-labelledby="assigned-title">
+      <div class="pf-heading">
+        <div>
+          <h2 id="assigned-title">Your administrative assignments</h2>
+          <p>Open a tenant to invite employees, review access or manage organizations.</p>
+        </div>
+        <div class="pf-search" hidden th:if="${administration.tenants.size() > 4}" data-assignment-search>
+          <label for="assignment-filter">Find an assigned tenant</label>
+          <input type="search" id="assignment-filter" autocomplete="off" placeholder="Search by name" aria-controls="assigned-tenants">
+        </div>
+      </div>
+      <p class="notice" th:if="${administration.tenants.size() == 101}">Showing the first 101 assignments. Search applies to this list only.</p>
+      <div class="pf-tenant-grid" id="assigned-tenants"
+           th:classappend="${administration.tenants.size() == 1 and administration.tenants[0].status == 'ACTIVE' ? 'pf-single' : ''}">
+        <article class="card pf-assignment" th:each="tenant : ${administration.tenants}">
+          <div class="pf-heading">
+            <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"></use></svg></span>
+            <span class="badge pf-state" th:attr="data-status=${tenant.status}" th:text="${#strings.capitalize(#strings.toLowerCase(tenant.status))}"></span>
+          </div>
+          <h3 th:if="${administration.tenants.size() == 1 and tenant.status == 'ACTIVE'}" th:text="${tenant.name}"></h3>
+          <h3 th:unless="${administration.tenants.size() == 1 and tenant.status == 'ACTIVE'}"><a th:href="@{/administration/tenants/{id}/manage(id=${tenant.id})}" th:text="${tenant.name}"></a></h3>
+          <div class="pf-quick-links" th:if="${administration.tenants.size() == 1 and tenant.status == 'ACTIVE'}">
+            <a th:href="@{/administration/tenants/{id}/manage(id=${tenant.id})}">
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#home"></use></svg>
+              <span><strong>Tenant overview</strong><small>Review activity and manage settings</small></span>
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg>
+            </a>
+            <a th:href="@{/administration/tenants/{id}/manage#members(id=${tenant.id})}">
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#users"></use></svg>
+              <span><strong>Members</strong><small>Review roles and employee access</small></span>
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg>
+            </a>
+            <a th:href="@{/administration/tenants/{id}/manage#new-invitation(id=${tenant.id})}">
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg>
+              <span><strong>Invite employee</strong><small>Start a new invitation</small></span>
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg>
+            </a>
+          </div>
+          <div class="pf-shortcuts" th:if="${tenant.status == 'ACTIVE' and administration.tenants.size() > 1}">
+            <a class="button button-secondary" th:href="@{/administration/tenants/{id}/manage#members(id=${tenant.id})}" th:attr="aria-label=|View members of ${tenant.name}|">
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#users"></use></svg> Members
+            </a>
+            <a class="button" th:href="@{/administration/tenants/{id}/manage#new-invitation(id=${tenant.id})}" th:attr="aria-label=|Invite employee to ${tenant.name}|">
+              <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Invite employee
+            </a>
+          </div>
+          <span class="pf-open" th:unless="${tenant.status == 'ACTIVE'}" aria-hidden="true">Open tenant <svg class="icon"><use href="/css/icons.svg#arrow-right"></use></svg></span>
+        </article>
+      </div>
+      <p class="pf-filter-result" role="status" data-assignment-status></p>
+    </section>
+    <a class="pf-utility" th:if="${administration.platformEligible}" th:href="@{/platform/setup}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg> Review first-time platform setup
+    </a>
+  </th:block>
+  <a class="pf-utility" th:href="@{/dashboard}">Return to workspace selection</a>
+</main>
+</body>
+</html>

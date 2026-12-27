@@ -2,9 +2,30 @@
 
 Version: 1.0. Prepared: 19 December 2026. Audience: manual testers, QA engineers, developers supporting fixtures, and business acceptance reviewers.
 
-This guide covers the **implemented application**, including the UI remediation and seven platform migrations. It is a walkthrough and execution checklist, not an assertion that its manual cases have passed. The latest recorded full automated gate passed 95 tests on 18 December 2026. Full authenticated visual, accessibility, identity and measured performance acceptance is still pending in the [UI/UX closure register](qa/ui-ux-closure-register.md).
+The manual walkthroughs below describe the original test plan. Use the [UI/UX closure register](qa/ui-ux-closure-register.md) for current results and the [tenant onboarding guide](tenant-onboarding-guide.md) for the updated invitation flow.
+
+## Interface build and offline browser checks
+
+JustBAF serves its compiled CSS, SVG icons, illustration and Plus Jakarta Sans font from the application. Maven can run the application without Node or a CDN. For UI development, use Node 20 or later, npm, Java 21 and an installed Chrome browser. Set `CHROME_BIN` to a Chromium executable to use a different local installation.
+
+Run the following from the repository root.
+
+```sh
+npm ci --ignore-scripts
+npm run build:css
+mvn -B -ntp "-Dtest=InterfaceFixtures,*Test" test
+npm run test:ui
+```
+
+Edit the shared Tailwind components in `src/main/frontend/justbaf.css`. Include the rebuilt `src/main/resources/static/css/justbaf.css` in the same change. Domain styles in `platform.css`, `tenant-console.css`, `configuration.css` and `business.css` are served directly. The font and license are stored beside the compiled CSS.
+
+The fixture generator runs the application’s MVC controllers and templates with mock collaborators, sample identities and simulated outcomes. No production login, database connection or email service is required. The Playwright runner intercepts requests in a temporary browser profile. It checks navigation, accessible labels, keyboard use, layout overflow, duplicates, icons, role guidance, search and cancellation. The approval test captures the form locally without sending it. Screenshots and `results.json` go to `target/interface-checks/`. A non-zero exit signals a failed check.
+
+For a real-user acceptance session, use separate accounts for administration and business work. Check sign-in and recent MFA, keyboard navigation and focus after errors, screen-reader announcements, zoom, and the invitation email round trip with an approved test recipient. A screenshot or automated accessibility scan alone cannot establish those outcomes.
 
 ## Contents
+
+- [Interface build and offline browser checks](#interface-build-and-offline-browser-checks)
 
 - [Execution packs and result rules](#1-how-to-use-this-guide)
 - [Environment setup and startup checks](#2-environment-preparation)
@@ -931,7 +952,7 @@ The full 134-story application roadmap remains broader than this implemented-fea
 
 ## Administration access foundation (19 December 2026)
 
-This increment provides read-only access discovery, not tenant provisioning. See [the administration plan's actual implementation status](tenant-administration-implementation-plan.md#0-actual-implementation-status--19-december-2026). No existing fixture identity is automatically an administrator. Run these browser cases in an isolated test environment; their presence here is not execution evidence.
+The access-discovery path is read-only. Controlled first-platform-administrator bootstrap is covered separately below; tenant provisioning remains pending. See [the administration plan's actual implementation status](tenant-administration-implementation-plan.md). No existing fixture identity is automatically an administrator. Run these browser cases in an isolated test environment; their presence here is not execution evidence.
 
 | Case | Steps | Expected result |
 | --- | --- | --- |
@@ -942,3 +963,43 @@ This increment provides read-only access discovery, not tenant provisioning. See
 | ADM-005 Assigned identity | Using reviewed isolated database fixtures only, install separate A/B issuer/subject assignments, enable discovery and sign in as each mapped identity. | Each sees only their own valid active assignments. Foreign issuer with matching subject, revoked or future/expired assignments are unavailable. HTML-special characters in labels render as text. Do not create production entitlements manually for this test. |
 
 Automated coverage: `AdministrationAuthoritiesTest`, `AdministrationQueriesTest`, `AdministrationWebTest` and `AdministrationIsolationIT`. The last test uses a disposable PostgreSQL container and verifies forced RLS under a non-owner/NOBYPASSRLS role, including denied insert/update/delete of platform rights. Run `mvn -B -ntp -Ppostgres-it verify` (or the Maven wrapper when available). No existing application database or live realm is used by these database tests. Full bootstrap/invitation/lifecycle/IAM worker, real-Keycloak end-to-end and visual/accessibility UAT cases remain blocked until their implementations and environment are ready.
+
+
+## Controlled platform-bootstrap walkthrough (19 December 2026)
+
+Use the [operator guide](administration-bootstrap-guide.md) and [API contract](api/platform-bootstrap.md) in an isolated qualification environment. These are manual acceptance instructions, not a claim that browser or actual Keycloak acceptance has passed. Existing users/tenants must not be reset. The first platform entitlement does not create a tenant workspace.
+
+| Case | Walkthrough | Expected result/evidence |
+| --- | --- | --- |
+| BOOT-001 Default denial | Leave administration/bootstrap disabled; authenticate with no workspace; visit `/platform/setup`. | Disabled explanation; no activation form; POST denied. No new entitlement/receipt/audit. |
+| BOOT-002 Approved first operator | Migrate V9, qualify separate roles/credentials and real IAM/MFA. Approve the exact issuer/subject using the 15-minute deployment script. Open setup unauthenticated and complete real OIDC/MFA. | Return directly to setup without workspace selection; READY review form. Record browser/realm/client/assurance qualification evidence without tokens/passwords. |
+| BOOT-003 Activate once | Confirm activation with CSRF. Review confirmation and `/administration`. | One platform entitlement, one immutable receipt/audit with exact actor and approval reference; consumed state. No business membership or authority created. Disable bootstrap afterward. |
+| BOOT-004 Actor/assurance denial | In separate resettable test fixtures, try missing role, wrong issuer/subject, missing/wrong/expired/future authentication assurance and password-only login. | No activation accepted. Wrong approved identity never reveals the other operator. Confirm configured MFA assurance cannot be obtained without MFA. |
+| BOOT-005 Current IAM denial/outage | After a valid login, remove effective client role, disable/delete the user or deny/fail the service-client reads. Then submit with current session. | Current role/account denial is 403; unavailable preflight is 503. No SQL bootstrap accepted on failed preflight. Provider bodies/secrets absent. |
+| BOOT-006 Retry and uncertainty | Simulate a dropped response after committed bootstrap in an isolated network test. Retry the exact command key; try another key. | Same key returns the existing result with no extra evidence; new key conflicts. HTML 503 preserves key and correct status; never assume failure implies rollback. |
+| BOOT-007 Race and expiry | In independent isolated fixtures, race two activation commands, or let approval expire before activation. | Exactly one race winner; expired request creates nothing. Record operation/receipt/audit references and counts. |
+| BOOT-008 Privilege boundary | Test with ordinary runtime and restricted control login, then deliberately supply an overprivileged control credential in isolated QA. | Runtime cannot execute bootstrap; control cannot modify/read application tables directly or assume owner; unsafe credential fails 503. Production ordinary login cannot belong to either control role. |
+| BOOT-009 No reopen or replay on login | After consumption, redeploy/re-enable flags and attempt approval again; separately save an unauthenticated POST and sign in. | Consumption persists; deployment approval refuses reopen. Saved POST never executes. Immutable audit/receipt updates/deletes are rejected. |
+| BOOT-010 Accessibility and recovery | Review every setup state with keyboard/screen reader, narrow widths and zoom; rehearse approved credential/recovery/rollback procedures. | Focus, headings, form labels/errors and retry behavior usable; no secret leakage. Record screenshots and named acceptance. General lost-root recovery remains an open release gate, not a reset-singleton workaround. |
+
+Automated classes: `ControlledPlatformBootstrapTest`, `KeycloakEligibilityTest` (mock HTTP, not actual Keycloak), `PlatformBootstrapWebTest`, `WorkspaceLoginSuccessHandlerTest` and `BootstrapControlPlaneIT` (isolated PostgreSQL, actual restricted logins and deployed function/role script). Run `mvn -B -ntp -Ppostgres-it verify`. Keep the prior administration access-discovery cases and existing business regression cases in scope.
+
+
+## Platform tenant setup walkthrough
+
+Use an isolated qualified environment and the [setup guide](tenant-setup-guide.md). These are manual acceptance instructions, not executed browser/real-IAM sign-off. No customer database or realm is reset by automated tests.
+
+| Case | Steps | Expected result |
+| --- | --- | --- |
+| TEN-001 Disabled and access boundary | Keep the control-plane flag false; open inventory. Then qualify it in QA and try ordinary/tenant-admin-only accounts and stale MFA. | Disabled explanation by default; enabled inventory/write requires current approved platform access. No tenant metadata leaks to denied identities. |
+| TEN-002 First setup review | As approved platform operator with recent MFA, open Prepare tenant setup. Enter valid tenant/org/contact/zone/currency/reason, review and edit. | No UUID transcription. Exact values shown before save; no database intent before confirmation. Contact email is not an identity or role assignment. |
+| TEN-003 Save pending setup | Confirm the reviewed server draft. Inspect detail and permitted administrative evidence. | One PROVISIONING tenant, initial organization/guard, waiting setup, canonical receipt and attributable audit. No membership/admin/authority grant or invitation. |
+| TEN-004 Validation and escaping | Use invalid keys, unknown zone/currency, malformed email, blank/long fields and HTML-special names. | 422 feedback preserves harmless input and draft reference; text is escaped. API rejects unknown/duplicate/trailing/oversized JSON and actor/status fields. |
+| TEN-005 Review/session integrity | Review a draft in two tabs with different values; submit the earlier review token. Try another identity/session's draft or an expired/evicted draft. | Changed/expired/unowned draft conflicts before create. A confirmation cannot substitute client payload for the server-reviewed version. At most five drafts, 30-minute expiry. |
+| TEN-006 Replay/conflict/uncertainty | Retry same key/payload after a lost response; retry changed values or duplicate stable key. Simulate DB unavailability. | Same result once; changed/duplicate input conflicts. 503 retains draft/key/review token. Inspect inventory before starting another request if session state was lost. |
+| TEN-007 Live revocation and races | Remove IAM role/disable account before submission; revoke local entitlement while a command waits for the platform guard. Race same key. | No stale-session authorization. Pending command rechecks local entitlement after guard. Same-key race creates one intent/audit. Record evidence without secrets. |
+| TEN-008 Inventory and legacy data | Search names/keys including literal percent, filter statuses and page using returned links. Inspect a preexisting tenant without a setup record. | Bounded non-repeating keyset pages and preserved filters. Existing status/membership unchanged; legacy detail explains absence of setup data. No business records appear. |
+| TEN-009 Database isolation and rollback | Use normal runtime/control credentials against table/owner/EXECUTE boundaries; inject an audit failure in isolated QA. | No direct table/owner bypass; ordinary runtime cannot execute control functions. Failure rolls back tenant, org, guard, receipt and setup together. |
+| TEN-010 UI/operations acceptance | Walk all states with keyboard/screen reader, mobile widths/zoom, realistic IAM latency, session restart and deployment rollback. | Usable labels/focus/errors/review/retry, clear pending status and retained evidence. Actual IAM/browser/load/restore and activation/worker tests remain independent release gates. |
+
+Automated classes: `PlatformTenantServiceTest`, `PlatformTenantsWebTest`, `TenantSetupControlPlaneIT`, plus existing module/bootstrap/workflow suites. Run `mvn -B -ntp -Ppostgres-it verify`. Do not manually activate a waiting tenant or link contact email to a subject to bypass the remaining IAM/approval/activation work.

@@ -38,6 +38,7 @@ public class DirectAuthorityService implements AuthorityService {
                 select g.*,m.display_name,m.status membership_status from baf_authority_grant g join baf_membership m
                 on m.tenant_id=g.tenant_id and m.id=g.membership_id
                 where g.tenant_id=? and g.organization_id=? and m.organization_id=? and m.status='ACTIVE'
+                and not exists(select 1 from baf_identity_state i where i.issuer=m.issuer and i.subject=m.subject and i.state='DISABLED')
                 and g.status='ACTIVE' and g.membership_id<>? and g.action=? and g.currency=?
                 and g.limit_amount>=? and g.valid_from<=statement_timestamp()
                 and (g.valid_to is null or g.valid_to>statement_timestamp())

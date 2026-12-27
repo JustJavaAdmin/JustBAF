@@ -1,5 +1,10 @@
 (() => {
   'use strict';
+  document.querySelectorAll('.biz-event h3').forEach(title => {
+    const code = title.textContent.trim();
+    title.title = code;
+    title.textContent = code.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ');
+  });
   const form=document.querySelector('.audit-filters');if(!form)return;
   const from=form.querySelector('[name=from]'),until=form.querySelector('[name=until]');
   const preset=document.createElement('select');preset.setAttribute('aria-label','UTC date range preset');

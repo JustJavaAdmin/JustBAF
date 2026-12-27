@@ -1,2 +1,44 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><head th:replace="~{fragments/layout :: head('Form designer')}"></head><body><a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace narrow"><a class="back-link" th:href="@{/admin/configuration}">← Configuration studio</a><p class="eyebrow">EXPERIENCE / NEW FORM VERSION</p><h1>Show the right information</h1><p class="lead" th:text="${schema.title+' · schema version '+schema.version}"></p><form class="card" th:action="@{/admin/configuration/forms}" method="post"><input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}"><p class="alert" role="alert" th:if="${error}" th:text="${error}"></p><input type="hidden" name="schemaId" th:value="${schema.id}"><div class="editor-grid"><div class="field"><label for="key">Stable form key</label><input id="key" name="key" th:value="${input['key']}" required pattern="[a-z][a-z0-9-]{0,79}" maxlength="80" placeholder="travel-request"></div><div class="field"><label for="title">Form title</label><input id="title" name="title" th:value="${input['title']}" required maxlength="160" placeholder="New travel request"></div></div><div class="notice">Start forms must capture every required field. Approval forms can display those fields as read-only. Rendering never grants permission to submit a protected field.</div><div class="field-definition" th:each="field : ${schema.fields}"><h2 th:text="${field.label}"></h2><p class="secondary" th:text="${field.key+' · '+field.type}"></p><div class="editor-grid"><label class="radio"><input type="checkbox" th:name="${'include.'+field.key}" value="true" th:checked="${!input.containsKey('_submitted') or input.containsKey('include.'+field.key)}"> Show this field</label><label class="radio"><input type="checkbox" th:name="${'edit.'+field.key}" value="true" th:checked="${!input.containsKey('_submitted') or input.containsKey('edit.'+field.key)}"> Allow edits</label></div></div><div class="form-actions"><button class="button" type="submit">Register form version</button></div></form></main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Form designer')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business narrow">
+<a class="back-link" th:href="@{/admin/configuration}">← Configuration studio</a>
+  <p class="eyebrow">Form designer</p>
+  <h1>New form version</h1>
+  <p class="lead" th:text="${schema.title+' · Schema version '+schema.version}"></p>
+  <form class="card" th:action="@{/admin/configuration/forms}" method="post">
+    <input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}">
+    <p class="alert" role="alert" th:if="${error}" th:text="${error}"></p>
+    <input type="hidden" name="schemaId" th:value="${schema.id}">
+    <div class="editor-grid">
+      <div class="field">
+        <label for="title">Form title</label>
+        <input id="title" name="title" th:value="${input['title']}" required maxlength="160" placeholder="New travel request">
+      </div>
+      <div class="field">
+        <label for="key">Stable form key</label>
+        <input id="key" name="key" th:value="${input['key']}" required pattern="[a-z][a-z0-9-]{0,79}" maxlength="80" placeholder="travel-request" aria-describedby="key-tip">
+        <span class="secondary" id="key-tip">Start with a lowercase letter. Use lowercase letters, digits and hyphens.</span>
+      </div>
+    </div>
+    <h2>Choose fields</h2>
+    <p class="secondary">Include all required fields on a start form. On a review form, you can show fields without allowing edits.</p>
+    <div class="biz-form-field" th:each="field : ${schema.fields}">
+      <div>
+        <h3 th:text="${field.label}"></h3>
+        <span class="secondary" th:text="${field.key+' · '+field.type+(field.required ? ' · Required' : '')}"></span>
+      </div>
+      <label class="radio"><input type="checkbox" th:name="${'include.'+field.key}" value="true" th:checked="${!input.containsKey('_submitted') or input.containsKey('include.'+field.key)}" th:aria-label="${'Show '+field.label}"> Show field</label>
+      <label class="radio"><input type="checkbox" th:name="${'edit.'+field.key}" value="true" th:checked="${!input.containsKey('_submitted') or input.containsKey('edit.'+field.key)}" th:aria-label="${'Allow edits to '+field.label}"> Allow edits</label>
+    </div>
+    <div class="form-actions">
+      <a class="button button-secondary" th:href="@{/admin/configuration}">Cancel</a>
+      <button class="button" type="submit">Register form version</button>
+    </div>
+  </form>
+</main>
+</body>
+</html>

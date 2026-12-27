@@ -1,0 +1,92 @@
+openapi: 3.1.0
+info:
+  title: JustBAF controlled platform bootstrap
+  version: 1.0.0
+  description: Session-based first-platform-entitlement bootstrap. Disabled by default; tenant provisioning is outside this contract.
+paths:
+  /api/v1/platform/bootstrap:
+    get:
+      operationId: platformBootstrapReadiness
+      security:
+        - session: []
+      responses:
+        '200':
+          description: Readiness without revealing another approved identity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+        '302':
+          description: OIDC authentication required
+        '503':
+          description: Restricted database or deployment configuration unavailable
+    post:
+      operationId: consumePlatformBootstrap
+      description: Requires current platform role/account, configured recent MFA and exact database approval. Body is limited to 2048 characters; duplicate fields and trailing JSON are rejected. Retain commandKey on an uncertain response.
+      security:
+        - session: []
+          csrf: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Command'
+      responses:
+        '201':
+          description: First activation committed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '200':
+          description: Same actor and command replayed after current authorization recheck
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Result'
+        '403':
+          description: Eligibility, approval identity, active result, recent MFA or CSRF denied
+        '409':
+          description: Approval expired, consumed or conflicts with an existing platform
+        '422':
+          description: Strict command validation failed
+        '503':
+          description: IAM or restricted database unavailable; SQL submission may have an uncertain outcome
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+    csrf:
+      type: apiKey
+      in: header
+      name: X-CSRF-TOKEN
+  schemas:
+    Command:
+      type: object
+      additionalProperties: false
+      required: [commandKey]
+      properties:
+        commandKey:
+          type: string
+          format: uuid
+    Result:
+      type: object
+      additionalProperties: false
+      required: [entitlementId, replayed]
+      properties:
+        entitlementId:
+          type: string
+          format: uuid
+        replayed:
+          type: boolean
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [DISABLED, RECENT_MFA_REQUIRED, NOT_ELIGIBLE, EXPIRED, EXISTING_PLATFORM, CONSUMED, READY]

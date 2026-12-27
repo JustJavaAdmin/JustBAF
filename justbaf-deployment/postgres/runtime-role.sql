@@ -11,7 +11,7 @@ GRANT UPDATE ON baf_authorization_guard TO baf_runtime;
 GRANT INSERT,UPDATE ON baf_authority_grant TO baf_runtime;
 GRANT SELECT ON baf_audit_event TO baf_runtime;
 -- Administration access discovery is read-only; forced RLS restricts to issuer/subject.
-GRANT SELECT ON baf_platform_entitlement,baf_tenant_administrator TO baf_runtime;
+GRANT SELECT ON baf_platform_entitlement,baf_tenant_administrator,baf_identity_state TO baf_runtime;
 GRANT SELECT,INSERT ON baf_command_receipt TO baf_runtime;
 GRANT INSERT ON baf_audit_event,baf_event_outbox,baf_task_action,baf_security_denial TO baf_runtime;
 GRANT SELECT ON baf_module_permission,baf_object_schema,baf_form_version,baf_business_object,

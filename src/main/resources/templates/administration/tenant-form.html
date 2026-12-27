@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('New tenant')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view pf-wizard">
+  <a class="back-link" th:href="@{/platform/tenants}">← All tenants</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Tenant setup</p>
+      <h1>New tenant</h1>
+      <p class="lead">Enter the organization and its first administrator. You can review everything before saving.</p>
+    </div>
+    <ol class="pf-steps" aria-label="Tenant setup steps">
+      <li aria-current="step"><span>1</span> Details</li><li><span>2</span> Review</li>
+    </ol>
+  </div>
+  <p role="alert" class="alert" id="setup-error" th:if="${setupError}" th:text="${setupError}"></p>
+  <form th:action="@{/platform/tenants/new/review}" th:object="${tenant}" method="post" class="card pf-form">
+    <input type="hidden" th:field="*{commandKey}">
+    <section aria-labelledby="tenant-section">
+      <h2 id="tenant-section">Tenant profile</h2>
+      <p>All fields are required. Use the name your administrators will recognize.</p>
+      <div class="pf-fields">
+        <div class="field">
+          <label for="tenantName">Tenant name</label>
+          <input id="tenantName" type="text" th:field="*{tenantName}" maxlength="160" required placeholder="Acme Industries">
+        </div>
+        <div class="field">
+          <label for="tenantKey">Tenant key</label>
+          <input id="tenantKey" type="text" th:field="*{tenantKey}" minlength="3" maxlength="80" required aria-describedby="tenantKey-help" placeholder="acme-industries" spellcheck="false" autocapitalize="none">
+          <p id="tenantKey-help">Start with a letter. Use 3–80 letters, digits or hyphens. This key stays with the tenant.</p>
+        </div>
+        <div class="field">
+          <label for="timeZone">Time zone</label>
+          <select id="timeZone" th:field="*{timeZone}" required>
+            <option th:each="zone : ${timeZones}" th:value="${zone}" th:text="${zone}"></option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="currency">Default currency</label>
+          <select id="currency" th:field="*{currency}" required>
+            <option value="">Choose a currency</option>
+            <option th:each="code : ${currencies}" th:value="${code}" th:text="${code}"></option>
+          </select>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="org-section">
+      <h2 id="org-section">First organization</h2>
+      <p>This is the first workspace for employees of this tenant.</p>
+      <div class="pf-fields">
+        <div class="field">
+          <label for="organizationName">Organization name</label>
+          <input id="organizationName" type="text" th:field="*{organizationName}" maxlength="160" required placeholder="Head Office">
+        </div>
+        <div class="field">
+          <label for="organizationCode">Organization code</label>
+          <input id="organizationCode" type="text" th:field="*{organizationCode}" minlength="2" maxlength="80" required aria-describedby="organizationCode-help" spellcheck="false">
+          <p id="organizationCode-help">Start with a letter. Use 2–80 letters, digits, underscores or hyphens.</p>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="contact-section">
+      <h2 id="contact-section">First tenant administrator</h2>
+      <p>You’ll send the invitation separately after saving the tenant and setting capacity.</p>
+      <div class="pf-fields">
+        <div class="field">
+          <label for="administratorName">Administrator name</label>
+          <input id="administratorName" type="text" th:field="*{administratorName}" maxlength="160" required autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="administratorEmail">Administrator email</label>
+          <input id="administratorEmail" type="email" th:field="*{administratorEmail}" maxlength="254" required autocomplete="off" spellcheck="false" placeholder="name@example.com">
+        </div>
+      </div>
+      <div class="field pf-reason">
+        <label for="reason">Setup reason</label>
+        <textarea id="reason" th:field="*{reason}" rows="3" maxlength="1000" required aria-describedby="reason-help"></textarea>
+        <p id="reason-help">Record the business request or approved change reference for the audit log.</p>
+      </div>
+    </section>
+    <div class="form-actions">
+      <a class="button button-secondary" th:href="@{/platform/tenants}">Cancel</a>
+      <button class="button" type="submit">Review tenant setup <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></button>
+    </div>
+  </form>
+</main>
+</body>
+</html>

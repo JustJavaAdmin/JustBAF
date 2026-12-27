@@ -1,9 +1,48 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head th:replace="~{fragments/layout :: head('Expense claim')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace narrow"><a class="back-link" th:href="@{/workspace/requests}">← Requests &amp; tasks</a><p class="eyebrow">EXPENSE APPROVAL</p><div class="page-heading"><h1>Expense claim</h1><span class="badge" th:attr="data-outcome=${request.outcome}" th:text="${(statusLabels != null ? statusLabels[request.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(request.outcome))}"></span></div>
-<section class="card"><span class="step">REQUEST DETAILS</span><h2 th:text="${request.purpose}"></h2><p class="amount-large" th:text="${request.currency + ' ' + #numbers.formatDecimal(request.amount,1,'COMMA',2,'POINT')}"></p><dl><dt>Reference</dt><dd class="reference" th:text="${request.id}"></dd><dt>Submitted</dt><dd th:text="${request.createdAt}"></dd><dt>Record revision</dt><dd th:text="${request.revision}"></dd></dl></section>
-<section class="card decision-card" th:if="${request.actionable}"><span class="step">YOUR REVIEW</span><h2>Record your decision</h2><div class="alert" role="alert" th:if="${decisionError}" th:text="${decisionError}"></div><p>Review the purpose and amount before continuing. Your current authority is checked when you submit.</p><form th:action="@{/workspace/requests/{id}/complete(id=${request.id})}" method="post"><input type="hidden" name="expectedRevision" th:value="${request.revision}"><input type="hidden" name="idempotencyKey" th:value="${commandKey}"><div class="field"><label for="comments">Comments or rejection reason</label><textarea id="comments" name="comments" rows="3" maxlength="2000" aria-describedby="comment-help" th:text="${decision != null ? decision.comments : ''}"></textarea><span class="secondary" id="comment-help">A reason is required when rejecting.</span></div><fieldset><legend>Decision</legend><label class="radio"><input type="radio" name="action" value="APPROVE" th:checked="${decision != null and decision.action == 'APPROVE'}" required> Approve this expense</label><label class="radio"><input type="radio" name="action" value="REJECT" th:checked="${decision != null and decision.action == 'REJECT'}" required> Reject this expense</label></fieldset><div class="notice">Submitting records your decision for the amount shown above. It cannot be edited after completion.</div><button class="button" type="submit">Confirm decision</button></form></section>
-<div class="notice" th:if="${request.outcome == 'PENDING' and !request.actionable}">Awaiting independent review. No decision is required from you.</div>
-<div class="notice" th:unless="${request.outcome == 'PENDING'}">This review is complete. Its recorded outcome is preserved.</div>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Expense claim')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business narrow">
+<a class="back-link" th:href="@{/workspace/requests}">← Expense claims</a>
+  <div class="page-heading">
+    <div><p class="eyebrow">Finance</p><h1>Expense claim</h1></div>
+    <span class="badge" th:attr="data-outcome=${request.outcome}" th:text="${(statusLabels != null ? statusLabels[request.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(request.outcome))}"></span>
+  </div>
+  <section class="card">
+    <p class="step">Claim amount</p>
+    <p class="amount-large" th:text="${request.currency + ' ' + #numbers.formatDecimal(request.amount,1,'COMMA',2,'POINT')}"></p>
+    <h2 th:text="${request.purpose}"></h2>
+    <dl class="biz-details">
+      <dt>Submitted</dt><dd><time th:datetime="${request.createdAt}" th:text="${request.createdAt}"></time></dd>
+      <dt>Reference</dt><dd class="reference" th:text="${request.id}"></dd>
+      <dt>Record revision</dt><dd th:text="${request.revision}"></dd>
+    </dl>
+  </section>
+  <section class="card decision-card" th:if="${request.actionable}">
+    <h2>Record your decision</h2>
+    <div class="alert" role="alert" th:if="${decisionError}" th:text="${decisionError}"></div>
+    <p>Review the purpose and amount. Your authority is checked when you submit.</p>
+    <form th:action="@{/workspace/requests/{id}/complete(id=${request.id})}" method="post" data-biz-decision>
+      <input type="hidden" name="expectedRevision" th:value="${request.revision}">
+      <input type="hidden" name="idempotencyKey" th:value="${commandKey}">
+      <fieldset class="biz-options">
+        <legend>Decision</legend>
+        <label class="radio"><input type="radio" name="action" value="APPROVE" th:checked="${decision != null and decision.action == 'APPROVE'}" required> Approve this expense</label>
+        <label class="radio"><input type="radio" name="action" value="REJECT" th:checked="${decision != null and decision.action == 'REJECT'}" required> Reject this expense</label>
+      </fieldset>
+      <div class="field">
+        <label for="comments">Comments or rejection reason</label>
+        <textarea id="comments" name="comments" rows="3" maxlength="2000" aria-describedby="comment-help" th:text="${decision != null ? decision.comments : ''}"></textarea>
+        <span class="secondary" id="comment-help">A reason is required when rejecting.</span>
+      </div>
+      <div class="notice">Your decision is final for the amount shown above. You cannot edit it after confirmation.</div>
+      <div class="form-actions"><button class="button" type="submit">Confirm decision</button></div>
+    </form>
+  </section>
+  <div class="notice" th:if="${request.outcome == 'PENDING' and !request.actionable}">Awaiting independent review. No decision is required from you.</div>
+  <div class="notice" th:unless="${request.outcome == 'PENDING'}">This review is complete. Its recorded outcome is preserved.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Search records')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace tenant-console"
+      th:with="commands=@{/administration/tenants/{id}/commands(id=${state.tenant.id})}">
+  <a class="tc-crumb" th:href="@{/administration/tenants/{id}/manage(id=${state.tenant.id})}" th:text="${state.tenant.name}"></a>
+  <div class="page-heading"><h1>Search administrative records</h1></div>
+  <form class="card tc-search" method="get">
+    <label>Record type<select name="collection">
+      <option th:each="value : ${collections}" th:value="${value}" th:text="${#strings.capitalize(value)}" th:selected="${value == collection}"></option>
+    </select></label>
+    <label>Search names, contacts or references<input type="search" name="query" maxlength="160" th:value="${query}"></label>
+    <button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg>Search records</button>
+  </form>
+  <div class="tc-row tc-results"><h2 th:text="${#strings.capitalize(collection)}"></h2>
+    <a th:href="@{/administration/tenants/{id}/records(id=${state.tenant.id},collection=${collection})}">Reset search</a>
+  </div>
+  <p class="card tc-empty" th:if="${page.records.isEmpty()}">No matching records. Clear the search or choose another record type.</p>
+  <article class="card tc-entry" th:each="record : ${page.records}" th:with="statusValue=${actions.expiredInvites.contains(record['id']) ? 'EXPIRED' : (record['state'] ?: record['status'] ?: record['outcome'])}">
+    <div class="tc-row">
+      <div><h3 th:text="${record['name'] ?: record['display_name'] ?: record['bundle'] ?: record['action'] ?: record['kind'] ?: record['id'] ?: collection}"></h3>
+        <small th:if="${record['email'] != null}" th:text="${record['email']}"></small></div>
+      <th:block th:if="${statusValue != null}"><span th:replace="~{administration/onboarding-console :: status(${statusValue})}"></span></th:block>
+    </div>
+    <details><summary>Record details</summary><dl>
+      <th:block th:each="field : ${record}"><dt th:text="${#strings.capitalize(#strings.replace(field.key,'_',' '))}"></dt>
+        <dd th:text="${field.value ?: '—'}"></dd></th:block>
+    </dl></details>
+    <th:block th:if="${collection == 'memberships' and record['status'] == 'ACTIVE'}">
+      <th:block th:replace="~{administration/onboarding-console :: memberActions(${record})}"></th:block>
+    </th:block>
+    <p th:if="${collection == 'administrators' and record['status'] == 'ACTIVE' and !actions.canRemoveAdministrator}">Onboard a replacement before removing the last active administrator.</p>
+    <th:block th:if="${collection == 'administrators' and record['status'] == 'ACTIVE' and actions.canRemoveAdministrator}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('REVOKE_ADMINISTRATOR','assignmentId',${record.id},'Revoke administrator',true)}"></th:block>
+    </th:block>
+    <th:block th:if="${actions.editable and collection == 'access' and record['state'] == 'ACTIVE'}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('REVOKE_ACCESS','assignmentId',${record.id},'Revoke access source',true)}"></th:block>
+    </th:block>
+    <th:block th:if="${collection == 'approvals' and record['state'] == 'PENDING'}">
+      <th:block th:replace="~{administration/onboarding-console :: approvalActions(${record})}"></th:block>
+    </th:block>
+    <th:block th:if="${collection == 'invitations'}">
+      <th:block th:replace="~{administration/onboarding-console :: inviteActions(${record})}"></th:block>
+    </th:block>
+    <th:block th:if="${collection == 'operations' and (record['state'] == 'RETRY_WAIT' or record['state'] == 'RECONCILIATION_REQUIRED')}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('RETRY_OPERATION','operationId',${record.id},'Reconcile and retry operation',false)}"></th:block>
+    </th:block>
+  </article>
+  <footer class="tc-footer">
+    <a th:href="@{/administration/tenants/{id}/manage(id=${state.tenant.id})}">Return to tenant console</a>
+    <a class="button button-secondary" th:if="${page['nextBefore'] != null}" th:href="@{/administration/tenants/{id}/records(id=${state.tenant.id},collection=${collection},query=${query},before=${page.nextBefore})}">Next page</a>
+  </footer>
+</main>
+</body>
+</html>

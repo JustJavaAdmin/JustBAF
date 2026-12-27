@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,11 +29,13 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.containsString;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @WebMvcTest({DashboardController.class,WorkspaceController.class,SessionHelpController.class})
 @Import({SecurityConfig.class,OfflineIdentityConfiguration.class,ProblemHandler.class})
 class WebSecurityTest {
     @Autowired MockMvc mvc;
+    @Autowired ClientRegistrationRepository clients;
     @MockitoBean WorkspaceAccess access;
     @MockitoBean ExpenseOperations expenses;
     @MockitoBean SecurityDenials denials;
@@ -45,9 +49,37 @@ class WebSecurityTest {
     }
 
     @Test void landingIsPublicAndHasNoPrivateMetrics() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString("More forward motion")))
+        mvc.perform(get("/")).andExpect(status().isOk()).andExpect(content().string(containsString("Open your workspace")))
+                .andExpect(content().string(containsString("Join your organization")))
                 .andExpect(header().string("Content-Security-Policy",containsString("frame-ancestors 'none'")));
         verifyNoInteractions(access,expenses);
+    }
+
+    @Test void logoutEndsLocalSessionBeforeNavigatingToKeycloakUnderStrictFormPolicy() throws Exception {
+        var session = new MockHttpSession();
+        session.setAttribute("membershipId", membership);
+        var response = mvc.perform(post("/logout").session(session).with(csrf())
+                        .with(oidcLogin().clientRegistration(clients.findByRegistrationId("keycloak"))
+                                .idToken(token -> token.tokenValue("sample-id-token"))))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("Location"))
+                .andExpect(header().string("Content-Security-Policy",containsString("form-action 'self'")))
+                .andExpect(header().string("Cache-Control",containsString("no-store")))
+                .andExpect(header().string("Referrer-Policy","no-referrer"))
+                .andExpect(content().contentTypeCompatibleWith("text/html"))
+                .andReturn().getResponse();
+        assertThat(session.isInvalid()).isTrue();
+        String html = org.springframework.web.util.UriUtils.decode(response.getContentAsString(), java.nio.charset.StandardCharsets.UTF_8);
+        String target = "https://identity.example.invalid/logout?id_token_hint=sample-id-token&amp;post_logout_redirect_uri=http://localhost/";
+        assertThat(html).contains("http-equiv=\"refresh\" content=\"0;url=" + target + "\"",
+                "href=\"" + target + "\"").doesNotContain("<script");
+    }
+
+    @Test void logoutRequiresCsrfAndFallsBackToThePublicPageWithoutAnOidcSession() throws Exception {
+        var session = new MockHttpSession();
+        mvc.perform(post("/logout").session(session).with(oidcLogin())).andExpect(status().isForbidden());
+        assertThat(session.isInvalid()).isFalse();
+        mvc.perform(post("/logout").with(csrf())).andExpect(redirectedUrl("/"));
     }
     @Test void safeTaskDestinationContinuesAfterWorkspaceSelection() throws Exception {
         String target="/workspace/workflows/"+UUID.randomUUID();

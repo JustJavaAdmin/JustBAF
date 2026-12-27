@@ -1,0 +1,25 @@
+{
+  "clientId": "justbaf-iam-provisioner",
+  "name": "JustBAF Identity Provisioner",
+  "description": "Dedicated JustBAF tenant onboarding service account. Configure scoped permissions separately before enabling delivery.",
+  "protocol": "openid-connect",
+  "enabled": true,
+  "clientAuthenticatorType": "client-secret",
+  "publicClient": false,
+  "bearerOnly": false,
+  "serviceAccountsEnabled": true,
+  "authorizationServicesEnabled": false,
+  "standardFlowEnabled": false,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "fullScopeAllowed": false,
+  "consentRequired": false,
+  "redirectUris": [],
+  "webOrigins": [],
+  "defaultClientScopes": [
+    "basic",
+    "roles",
+    "service_account"
+  ],
+  "optionalClientScopes": []
+}

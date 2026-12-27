@@ -1,1 +1,57 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><head th:replace="~{fragments/layout :: head('Requests and tasks')}"></head><body><a class="skip-link" href="#main">Skip to content</a><div th:replace="~{fragments/layout :: header}"></div><main id="main" class="workspace"><div class="page-heading"><div><p class="eyebrow">YOUR WORK</p><h1>Requests and tasks</h1><p class="lead">Identify each request by reference and submitted time. Assignment is shown here; permission is checked again when you act.</p></div><a class="button" th:href="@{/workspace/services}">Start a service</a></div><form method="get" th:action="@{/workspace/workflows}" class="card"><label for="view">Show requests</label><select id="view" name="view"><option value="all" th:selected="${view == 'all'}">All my requests and reviews</option><option value="assigned" th:selected="${view == 'assigned'}">Tasks assigned to me</option><option value="initiated" th:selected="${view == 'initiated'}">Requests I started</option></select><button class="button" type="submit">Apply filter</button></form><div class="card empty studio-section" th:if="${page.items.isEmpty()}"><h2>No requests match this view</h2><p>Start a service or select all requests and reviews.</p></div><div class="request-list studio-section"><article class="card" th:each="item : ${page.items}"><div class="page-heading"><h2><a th:href="@{/workspace/workflows/{id}(id=${item.id})}" th:text="${item.title}"></a></h2><span class="badge" th:if="${item.assignedToYou}">Assigned to you</span></div><p><span class="badge" th:text="${(statusLabels != null ? statusLabels[item.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(item.outcome))}"></span> ? Version <span th:text="${item.version}"></span></p><dl><dt>Reference</dt><dd><code th:text="${item.id}"></code></dd><dt>Submitted (UTC)</dt><dd><time th:datetime="${item.createdAt}" th:text="${item.createdAt}"></time></dd></dl><a class="button button-secondary" th:href="@{/workspace/workflows/{id}(id=${item.id})}">Open request</a></article></div><nav class="form-actions" aria-label="Request pagination"><a class="button button-secondary" th:href="@{/workspace/workflows(view=${view})}">Newest requests</a><a class="button" th:if="${page.nextCursor}" th:href="@{/workspace/workflows(view=${view},before=${page.nextCursor})}">Older requests</a><a class="button" th:if="${page.nextTaskPage != null}" th:href="@{/workspace/workflows(view='assigned',taskPage=${page.nextTaskPage})}">More assigned tasks</a></nav></main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Requests and tasks')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<div class="page-heading">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1>Requests and tasks</h1>
+      <p class="lead">Track your service requests and open tasks assigned to you.</p>
+    </div>
+    <a class="button" th:href="@{/workspace/services}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Start a service</a>
+  </div>
+  <div class="biz-tabs" role="group" aria-label="Show requests">
+    <a th:href="@{/workspace/workflows(view='all')}" th:attr="aria-current=${view == 'all' ? 'page' : null}">All requests and reviews</a>
+    <a th:href="@{/workspace/workflows(view='assigned')}" th:attr="aria-current=${view == 'assigned' ? 'page' : null}">Tasks assigned to me</a>
+    <a th:href="@{/workspace/workflows(view='initiated')}" th:attr="aria-current=${view == 'initiated' ? 'page' : null}">Requests I started</a>
+  </div>
+  <section class="card biz-empty" th:if="${page.items.isEmpty()}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"></use></svg></span>
+    <h2 th:text="${view=='assigned' ? 'No tasks assigned to you on this page' : 'No requests match this view'}"></h2>
+    <a th:href="@{/workspace/workflows(view='all')}">Show all requests and reviews</a>
+  </section>
+  <section th:unless="${page.items.isEmpty()}" aria-labelledby="work-heading" data-biz-list>
+    <div class="biz-toolbar">
+      <h2 id="work-heading">On this page <span class="biz-count" th:text="${page.items.size()}"></span></h2>
+      <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Search this page by title or reference" placeholder="Find on this page"></label>
+    </div>
+    <div class="card biz-register">
+      <article class="biz-row" th:each="item : ${page.items}" data-biz-item>
+        <div>
+          <h3><a th:href="@{/workspace/workflows/{id}(id=${item.id})}" th:text="${item.title}"></a></h3>
+          <p class="biz-metadata">
+            <span th:text="${'Version '+item.version}"></span>
+            <span>Submitted <time th:datetime="${item.createdAt}" th:text="${item.createdAt}"></time></span>
+          </p>
+          <span class="biz-reference">Reference <code th:text="${item.id}"></code></span>
+        </div>
+        <div class="biz-tags">
+          <span class="badge" th:attr="data-outcome=${item.outcome}" th:text="${(statusLabels != null ? statusLabels[item.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(item.outcome))}"></span>
+          <span class="biz-assigned" th:if="${item.assignedToYou}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#users"></use></svg> Assigned to you</span>
+        </div>
+        <a class="button button-secondary" th:href="@{/workspace/workflows/{id}(id=${item.id})}" th:aria-label="${'Open request for '+item.title}">Open request <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg></a>
+      </article>
+    </div>
+  </section>
+  <nav class="form-actions" aria-label="Request pagination" th:if="${param.before != null or param.taskPage != null or page.nextCursor != null or page.nextTaskPage != null}">
+    <a class="button button-secondary" th:href="@{/workspace/workflows(view=${view})}">Newest requests</a>
+    <a class="button" th:if="${page.nextCursor}" th:href="@{/workspace/workflows(view=${view},before=${page.nextCursor})}">Older requests</a>
+    <a class="button" th:if="${page.nextTaskPage != null}" th:href="@{/workspace/workflows(view='assigned',taskPage=${page.nextTaskPage})}">More assigned tasks</a>
+  </nav>
+  <p class="biz-note">Looking for an expense? <a th:href="@{/workspace/requests}">View expense claims</a></p>
+</main>
+</body>
+</html>

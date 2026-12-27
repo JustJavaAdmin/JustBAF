@@ -1,0 +1,47 @@
+# Copy to a protected external configuration location; do not store real secrets here.
+# Load with SPRING_CONFIG_ADDITIONAL_LOCATION. Does not change the main datasource/OIDC client.
+justbaf:
+  administration:
+    enabled: ${JUSTBAF_ADMINISTRATION_ENABLED:false}
+    bootstrap:
+      enabled: ${JUSTBAF_BOOTSTRAP_ENABLED:false}
+      jdbc-url: ${BOOTSTRAP_CONTROL_DB_URL:}
+      username: ${BOOTSTRAP_CONTROL_DB_USERNAME:}
+      password: ${BOOTSTRAP_CONTROL_DB_PASSWORD:}
+      accepted-acr: ${BOOTSTRAP_ACCEPTED_ACR:}
+      max-authentication-age-seconds: 300
+    control-plane:
+      enabled: ${JUSTBAF_CONTROL_PLANE_ENABLED:false}
+      jdbc-url: ${CONTROL_PLANE_DB_URL:}
+      username: ${CONTROL_PLANE_DB_USERNAME:}
+      password: ${CONTROL_PLANE_DB_PASSWORD:}
+      accepted-acr: ${CONTROL_PLANE_ACCEPTED_ACR:}
+      max-authentication-age-seconds: 300
+  identity:
+    admin:
+      enabled: ${JUSTBAF_IAM_PREFLIGHT_ENABLED:false}
+      issuer: ${KEYCLOAK_ADMIN_ISSUER:}
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+      application-client-uuid: ${KEYCLOAK_APPLICATION_CLIENT_UUID:}
+      allow-loopback-http: false
+
+    provisioner:
+      enabled: ${JUSTBAF_IAM_PROVISIONING_ENABLED:false}
+      issuer: ${KEYCLOAK_ADMIN_ISSUER:}
+      client-id: ${KEYCLOAK_PROVISIONING_CLIENT_ID:}
+      client-secret: ${KEYCLOAK_PROVISIONING_CLIENT_SECRET:}
+      application-client-uuid: ${KEYCLOAK_APPLICATION_CLIENT_UUID:}
+      # UUID of the dedicated, role-free /justbaf-managed-users group in a shared realm.
+      managed-users-group-id: ${KEYCLOAK_MANAGED_USERS_GROUP_ID:}
+      allow-loopback-http: false
+    invitations:
+      enabled: ${JUSTBAF_INVITATIONS_ENABLED:false}
+      application-client-id: ${KEYCLOAK_APPLICATION_CLIENT_ID:}
+      redirect-uri: ${JUSTBAF_ONBOARDING_REDIRECT_URI:}
+    worker:
+      enabled: ${JUSTBAF_IDENTITY_WORKER_ENABLED:false}
+      jdbc-url: ${IDENTITY_WORKER_DB_URL:}
+      username: ${IDENTITY_WORKER_DB_USERNAME:}
+      password: ${IDENTITY_WORKER_DB_PASSWORD:}
+      poll-ms: 10000

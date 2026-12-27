@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Review a change')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace narrow tenant-console">
+  <p class="eyebrow">Tenant administration</p>
+  <h1>Review your change</h1>
+  <p class="alert" role="alert" th:text="${setupError}"></p>
+  <section class="card tc-section">
+    <h2>Check the activity history first</h2>
+    <p>Your change may already have been saved. If the tenant changed while you were working, review the latest information before submitting a new request.</p>
+    <p><a th:href="@{/administration/tenants/{id}/manage(id=${tenantId})} + '#audit'">Review current tenant and audit</a></p>
+    <details>
+      <summary>Retry the same request</summary>
+      <p>This uses the original details and request reference. You can retry for up to 15 minutes.</p>
+      <form th:action="@{/administration/tenants/{id}/retry(id=${tenantId})}" method="post">
+        <input type="hidden" name="commandKey" th:value="${commandKey}">
+        <button class="button button-secondary" type="submit" data-confirm="Retry this change using the original details?">Retry request</button>
+      </form>
+    </details>
+  </section>
+</main>
+</body>
+</html>

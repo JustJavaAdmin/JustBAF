@@ -1,41 +1,111 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{fragments/layout :: head('Authority management')}"></head>
-<body><a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace authority-workspace">
-  <div class="page-heading"><div><span class="eyebrow">WORKSPACE GOVERNANCE</span><h1>Authority management</h1><p class="lede">Set financial decision limits for your organization, with a clear reason for every change.</p></div></div>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business authority-workspace">
+<div class="page-heading">
+    <div><p class="eyebrow">Governance</p><h1>Authority management</h1>
+      <p class="lead">Set financial decision limits for members of this organization.</p>
+    </div>
+  </div>
   <div class="notice" role="status" th:if="${param.created}">Authority granted. New assignments and decisions use the current grant.</div>
-  <div class="notice" role="status" th:if="${param.revoked}">Authority revoked. Pending tasks will check the remaining live grants before accepting a decision.</div>
-  <div class="error-summary" role="alert" th:if="${error}"><h2>Review your change</h2><p th:text="${error}"></p><p th:if="${revocationReason}">Your unsent reason: <span th:text="${revocationReason}"></span></p></div>
-  <form method="get" action="/admin/authority" class="card"><h2>Find records or a colleague</h2><div class="editor-grid"><label>Grant search<input name="query" maxlength="120" th:value="${query}" placeholder="Name, action, currency, state or grant reference"></label><label>Colleague search<input name="memberQuery" maxlength="120" th:value="${memberQuery}" placeholder="Name or exact member reference"></label></div><div class="form-actions"><button class="button button-secondary" type="submit">Search</button></div><p class="secondary">Find your colleague before entering a grant. Up to 200 matching colleagues are offered; use a name or exact reference to narrow results.</p></form><section class="card studio-section" aria-labelledby="grant-title">
-    <span class="step">01 / GRANT AUTHORITY</span><h2 id="grant-title">Authorize a colleague</h2>
-    <p class="secondary">Grants apply only to this organization. You cannot grant yourself authority. Overlapping grants remain independent; revoking one does not revoke the others.</p>
-    <form th:action="@{/admin/authority/grants}" method="post" class="form-stack"><input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}">
+  <div class="notice" role="status" th:if="${param.revoked}">Authority revoked. Pending tasks will check the remaining grants before accepting a decision.</div>
+  <div class="error-summary" role="alert" th:if="${error}">
+    <h2>Review your change</h2><p th:text="${error}"></p>
+    <p th:if="${revocationReason}">Your unsent reason</p><p th:if="${revocationReason}" th:text="${revocationReason}"></p>
+  </div>
+  <details class="card biz-expand" id="grant-authority" th:open="${!#strings.isEmpty(memberQuery) or (error != null and revokeId == null)}">
+    <summary><span><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Grant authority to a colleague</span></summary>
+    <p>Find a colleague first. You cannot grant authority to yourself. Each grant has its own limit and expiry, even if the dates overlap.</p>
+    <form method="get" th:action="@{/admin/authority}" class="biz-filter">
+      <input type="hidden" name="query" th:value="${query}">
+      <label>Colleague search<input type="search" name="memberQuery" maxlength="120" required th:value="${memberQuery}" placeholder="Name or exact member reference"></label>
+      <button class="button button-secondary" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg> Find colleague</button>
+      <a th:if="${!#strings.isEmpty(memberQuery)}" th:href="@{/admin/authority(query=${query})}">Clear search</a>
+    </form>
+    <p class="secondary">Up to 200 matching members are listed. A new search clears unsaved grant details.</p>
+    <p class="notice" th:if="${members.isEmpty()}">No matching active members. Try another name or check the member reference.</p>
+    <form th:action="@{/admin/authority/grants}" method="post" class="form-stack">
+      <input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}">
       <div class="editor-grid">
-        <label>Member<select name="membershipId" required><option value="">Choose an active member</option><option th:each="member : ${members}" th:value="${member.id}" th:text="${member.displayName}" th:selected="${input['membershipId'] == member.id.toString()}"></option></select></label>
-        <label>Decision action<input name="action" list="authority-actions" required maxlength="100" pattern="[a-z][a-z0-9_.\-]{1,99}" placeholder="expense.approve" th:value="${input['action']}"><span class="secondary">Use the action configured on the workflow task.</span></label>
+        <label>Member
+          <select name="membershipId" required>
+            <option value="">Choose an active member</option>
+            <option th:each="member : ${members}" th:value="${member.id}" th:text="${member.displayName}" th:selected="${input['membershipId'] == member.id.toString()}"></option>
+          </select>
+        </label>
+        <label>Decision action<input name="action" list="authority-actions" required maxlength="100" pattern="[a-z][a-z0-9_.\-]{1,99}" placeholder="expense.approve" th:value="${input['action']}">
+          <span class="secondary">Use the action configured on the workflow task.</span></label>
         <label>Maximum amount<input name="limitAmount" type="number" min="0.0001" max="999999999999999.9999" step="0.0001" required th:value="${input['limitAmount']}"></label>
         <label>Currency<input name="currency" list="currency-codes" required pattern="[A-Z]{3}" minlength="3" maxlength="3" placeholder="NGN" th:value="${input['currency']}"></label>
-        <label>Effective from (UTC)<input name="validFrom" type="datetime-local" step="1" required placeholder="2026-12-18T09:00:00Z" th:value="${input['validFrom'] ?: defaultStart}"></label>
-        <label>Effective until (UTC, optional)<input name="validTo" type="datetime-local" step="1" placeholder="2027-12-18T09:00:00Z" th:value="${input['validTo']}"><span class="secondary">Authority ends at this exact instant.</span></label>
+        <label>Effective from (UTC)<input name="validFrom" type="datetime-local" step="1" required th:value="${input['validFrom'] ?: defaultStart}"></label>
+        <label>Effective until (UTC, optional)<input name="validTo" type="datetime-local" step="1" th:value="${input['validTo']}">
+          <span class="secondary">Authority ends at this exact instant.</span></label>
       </div>
       <label>Reason<textarea name="reason" required maxlength="1000" rows="3" th:text="${input['reason']}"></textarea></label>
-      <button class="button" type="submit">Grant authority</button>
+      <button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg> Grant authority</button>
     </form>
+  </details>
+  <section class="studio-section" aria-labelledby="records-title">
+    <div class="biz-toolbar">
+      <h2 id="records-title">Authority register <span class="biz-count" th:text="${grants.size()}" aria-label="Grants on this page"></span></h2>
+      <form method="get" th:action="@{/admin/authority}" class="biz-filter">
+        <input type="hidden" name="memberQuery" th:value="${memberQuery}">
+        <input name="query" type="search" maxlength="120" th:value="${query}" aria-label="Search grants by name, action, currency, state or reference" placeholder="Find a grant">
+        <button class="button button-secondary" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg> Search</button>
+        <a th:if="${!#strings.isEmpty(query)}" th:href="@{/admin/authority(memberQuery=${memberQuery})}">Clear</a>
+      </form>
+    </div>
+    <p class="secondary">Up to 25 results per page. Only active members can use a grant during its validity period.</p>
+    <div class="card biz-empty" th:if="${grants.isEmpty()}">
+      <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg></span>
+      <h3 th:text="${#strings.isEmpty(query) ? 'No grants on this page' : 'No grants match your search'}"></h3>
+      <a th:if="${before != null or !#strings.isEmpty(query)}" th:href="@{/admin/authority}">Show all grants</a>
+    </div>
+    <div class="card biz-register" th:unless="${grants.isEmpty()}">
+      <article class="biz-grant" th:each="grant : ${grants}">
+        <div class="biz-row">
+          <div><h3 th:text="${grant.memberName}"></h3><code class="secondary" th:text="${grant.action}"></code></div>
+          <strong class="money" th:text="${grant.currency + ' ' + grant.limitAmount.toPlainString()}"></strong>
+          <span class="badge" th:attr="data-outcome=${grant.effectiveStatus()}" th:text="${grant.effectiveStatus()}"></span>
+        </div>
+        <p class="biz-metadata">
+          <span>From <time th:datetime="${grant.validFrom}" th:text="${grant.validFrom}"></time></span>
+          <span th:if="${grant.validTo}">Until <time th:datetime="${grant.validTo}" th:text="${grant.validTo}"></time></span>
+          <span th:unless="${grant.validTo}">No scheduled expiry</span>
+        </p>
+        <details>
+          <summary>Change evidence</summary>
+          <dl class="biz-details">
+            <dt>Grant reference</dt><dd><code th:text="${grant.id}"></code></dd>
+            <dt>Stored state</dt><dd th:text="${grant.status}"></dd>
+            <dt>Grant reason</dt><dd th:text="${grant.creationReason ?: 'No historical reason recorded'}"></dd>
+            <dt>Created by</dt><dd th:text="${grant.createdBy ?: 'Historical record'}"></dd>
+            <dt>Revocation reason</dt><dd th:text="${grant.revocationReason ?: 'Not revoked'}"></dd>
+            <dt>Revoked by</dt><dd th:text="${grant.revokedBy ?: 'Not revoked'}"></dd>
+            <dt>Revoked at (UTC)</dt><dd th:text="${grant.revokedAt ?: 'Not revoked'}"></dd>
+          </dl>
+        </details>
+        <details class="biz-revoke" th:if="${grant.status == 'ACTIVE'}" th:open="${revokeId == grant.id}">
+          <summary>Revoke this grant</summary>
+          <p>This removes only this grant from future authority checks. Completed decisions are retained.</p>
+          <form th:action="@{/admin/authority/grants/{id}/revocation(id=${grant.id})}" method="post" class="form-stack">
+            <input type="hidden" name="expectedRevision" th:value="${grant.revision}">
+            <label>Revocation reason<textarea name="reason" required maxlength="1000" rows="2" th:text="${revokeId == grant.id ? revocationReason : ''}"></textarea></label>
+            <button class="button button-danger" type="submit" data-confirm="Revoke this financial authority grant for future decisions?">Revoke authority</button>
+          </form>
+        </details>
+      </article>
+    </div>
   </section>
-  <section class="studio-section" aria-labelledby="records-title"><span class="step">02 / AUTHORITY REGISTER</span><h2 id="records-title">Current and revoked grants</h2>
-    <p class="secondary">Showing 25 matching grants per page, ordered by grant reference. An ACTIVE record is usable only within its validity interval and while its holder is an active member.</p>
-    <p th:if="${grants.isEmpty()}">No authority grants have been recorded.</p>
-    <div class="schema-grid"><article class="card" th:each="grant : ${grants}">
-      <span class="badge" th:text="${grant.effectiveStatus()}"></span><p class="secondary" th:text="${'Stored state: '+grant.status}"></p><p>Grant <code th:text="${grant.id}"></code></p><h3 th:text="${grant.memberName}"></h3><p><code th:text="${grant.action}"></code></p>
-      <p class="lede" th:text="${grant.currency + ' ' + grant.limitAmount.toPlainString()}"></p>
-      <p class="secondary"><span th:text="${grant.validFrom}"></span><br>Until <span th:text="${grant.validTo ?: 'no scheduled expiry'}"></span></p>
-      <details><summary>Change evidence</summary><dl><dt>Grant reason</dt><dd th:text="${grant.creationReason ?: 'Historical grant; no reason was recorded'}"></dd><dt>Created by</dt><dd th:text="${grant.createdBy ?: 'Historical record'}"></dd><dt>Revocation reason</dt><dd th:text="${grant.revocationReason ?: 'Not revoked'}"></dd><dt>Revoked by</dt><dd th:text="${grant.revokedBy ?: 'Not revoked'}"></dd><dt>Revoked at (UTC)</dt><dd th:text="${grant.revokedAt ?: 'Not revoked'}"></dd></dl></details><details th:if="${grant.status == 'ACTIVE'}" th:open="${revokeId == grant.id}"><summary>Revoke this grant</summary><p>Revocation takes effect for future authority checks. Completed decisions are retained.</p>
-        <form th:action="@{/admin/authority/grants/{id}/revocation(id=${grant.id})}" method="post" class="form-stack">
-          <input type="hidden" name="expectedRevision" th:value="${grant.revision}">
-          <label>Revocation reason<textarea name="reason" required maxlength="1000" rows="2" th:text="${revokeId == grant.id ? revocationReason : ''}"></textarea></label><button class="button button-quiet" type="submit">Revoke authority</button>
-        </form>
-      </details>
-    </article></div>
-  </section>
-<nav class="form-actions" aria-label="Authority pagination"><a class="button button-secondary" th:href="@{/admin/authority(query=${query},memberQuery=${memberQuery})}">Restart results</a><a class="button" th:if="${nextCursor}" th:href="@{/admin/authority(query=${query},memberQuery=${memberQuery},before=${nextCursor})}">More grants</a></nav><datalist id="authority-actions"><option value="expense.approve">Expense approval</option></datalist><datalist id="currency-codes"><option value="NGN">Nigerian naira</option><option value="USD">US dollar</option><option value="EUR">Euro</option><option value="GBP">Pound sterling</option></datalist></main></body></html>
+  <nav class="form-actions" aria-label="Authority pagination" th:if="${before != null or nextCursor != null}">
+    <a class="button button-secondary" th:href="@{/admin/authority(query=${query},memberQuery=${memberQuery})}">Restart results</a>
+    <a class="button" th:if="${nextCursor}" th:href="@{/admin/authority(query=${query},memberQuery=${memberQuery},before=${nextCursor})}">More grants</a>
+  </nav>
+  <datalist id="authority-actions"><option value="expense.approve">Expense approval</option></datalist>
+  <datalist id="currency-codes"><option value="NGN">Nigerian naira</option><option value="USD">US dollar</option><option value="EUR">Euro</option><option value="GBP">Pound sterling</option></datalist>
+</main>
+</body>
+</html>

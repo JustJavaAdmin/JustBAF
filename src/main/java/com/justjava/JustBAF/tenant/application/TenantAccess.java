@@ -30,6 +30,8 @@ public class TenantAccess implements com.justjava.justbaf.tenant.api.WorkspaceAc
                 select m.id,m.tenant_id,m.organization_id,t.name tenant_name,m.display_name
                 from baf_membership m join baf_tenant t on t.id=m.tenant_id
                 where m.issuer=? and m.subject=? and m.status='ACTIVE' and t.status='ACTIVE'
+                and exists(select 1 from baf_organization o where o.tenant_id=m.tenant_id and o.id=m.organization_id and o.status='ACTIVE')
+                and not exists(select 1 from baf_identity_state i where i.issuer=m.issuer and i.subject=m.subject and i.state='DISABLED')
                 order by t.name,m.id
                 """, (rs, row) -> {
             UUID tenant = rs.getObject("tenant_id", UUID.class);
@@ -52,6 +54,8 @@ public class TenantAccess implements com.justjava.justbaf.tenant.api.WorkspaceAc
                     select m.tenant_id,m.organization_id,m.id from baf_membership m
                     join baf_tenant t on t.id=m.tenant_id
                     where m.id=? and m.issuer=? and m.subject=? and m.status='ACTIVE' and t.status='ACTIVE'
+                and exists(select 1 from baf_organization o where o.tenant_id=m.tenant_id and o.id=m.organization_id and o.status='ACTIVE')
+                and not exists(select 1 from baf_identity_state i where i.issuer=m.issuer and i.subject=m.subject and i.state='DISABLED')
                     """, (rs, row) -> new TenantScope(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class),
                     rs.getObject(3, UUID.class), UUID.randomUUID()), membershipId, identity.issuer(), identity.subject());
             if (scopes.size() != 1) throw new AccessDeniedException("Workspace access unavailable");

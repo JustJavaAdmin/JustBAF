@@ -1,7 +1,29 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head th:replace="~{fragments/layout :: head('Services')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace"><div class="page-heading"><div><p class="eyebrow">WORKSPACE / SERVICES</p><h1>What would you like to do?</h1><p class="lead">Start a published service or pick up a request already in progress.</p></div><a class="button button-secondary" th:href="@{/workspace/requests}">View requests &amp; tasks</a></div>
-<section class="feature-grid" aria-label="Available services"><article class="card service-card" th:if="${expenseAvailable}"><span class="service-symbol" aria-hidden="true">↗</span><span class="badge">FINANCE</span><h2>Expense approval</h2><p>Submit an expense claim for independent review by an authorized approver.</p><div class="card-footer"><span class="secondary">Currency · NGN</span><a class="button" th:href="@{/workspace/expenses/new}">Start request</a></div></article>
-<article class="card empty" th:unless="${expenseAvailable}"><h2>No published services</h2><p>Your process owner can publish a service after its configuration and approval checks are complete.</p></article></section>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Expense service')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<a class="back-link" th:href="@{/workspace/services}">← Business services</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Finance</p>
+      <h1>Expense service</h1>
+      <p class="lead">Submit expenses for independent review and track existing claims.</p>
+    </div>
+    <a class="button button-secondary" th:href="@{/workspace/requests}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"></use></svg> View expense claims</a>
+  </div>
+  <article class="card biz-shortcut" th:if="${expenseAvailable}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#briefcase"></use></svg></span>
+    <div><h2>Expense approval</h2><p>Claims are submitted in Nigerian naira (NGN).</p></div>
+    <a class="button" th:href="@{/workspace/expenses/new}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> New expense claim</a>
+  </article>
+  <section class="card biz-empty" th:unless="${expenseAvailable}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#briefcase"></use></svg></span>
+    <h2>Expense approval is unavailable</h2>
+    <p>Ask your workspace administrator when expense claims will be available.</p>
+  </section>
+</main>
+</body>
+</html>

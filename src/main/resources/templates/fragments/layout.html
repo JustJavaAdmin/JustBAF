@@ -1,18 +1,86 @@
-<!DOCTYPE html>
+<!doctype html>
 <html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:fragment="head(title)">
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${title + ' · JustBAF'}">JustBAF</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/css/mark.svg}">
+  <link rel="preload" th:href="@{/css/jakarta.woff2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" th:href="@{/css/justbaf.css}">
-  <link rel="stylesheet" th:href="@{/css/scope.css}">
   <link rel="stylesheet" th:href="@{/css/configuration.css}">
+  <link rel="stylesheet" th:href="@{/css/platform.css}">
+  <link rel="stylesheet" th:href="@{/css/tenant-console.css}">
+  <link rel="stylesheet" th:href="@{/css/business.css}">
   <script th:src="@{/js/experience.js}" defer></script>
+  <script th:src="@{/js/platform.js}" defer></script>
+  <script th:src="@{/js/tenant-console.js}" defer></script>
+  <script th:src="@{/js/business.js}" defer></script>
 </head>
 <body>
-<div th:fragment="header"><header class="topbar">
-  <a class="brand" th:href="@{/workspace/services}"><span class="brand-mark" aria-hidden="true">J</span>JustBAF<span class="brand-caption">Business automation</span></a>
-  <nav aria-label="Workspace"><a th:href="@{/workspace/services}">Services</a><a th:href="@{/workspace/workflows}">Requests &amp; tasks</a><a th:if="${configurationAccess == true}" th:href="@{/admin/configuration}">Configuration</a><a th:if="${authorityAccess == true}" th:href="@{/admin/authority}">Authority</a><a th:if="${auditAccess == true}" th:href="@{/admin/audit}">Audit</a><a th:href="@{/dashboard}">Switch workspace</a></nav>
-  <span class="scope-label" th:if="${workspaceName}" th:text="${workspaceName}"></span>
-  <form th:action="@{/logout}" method="post"><button class="button button-quiet" type="submit">Sign out</button></form>
-</header><nav class="reference-nav" th:fragment="referenceNav" aria-label="Expense reference"><a th:href="@{/workspace/catalogue}">Expense reference service</a><a th:href="@{/workspace/requests}">Expense reference requests</a></nav></div>
+<a th:fragment="brand" class="brand" th:href="@{/dashboard}" aria-label="JustBAF home">
+  <img width="34" height="34" th:src="@{/css/mark.svg}" alt="">
+  <span>Just<strong>BAF</strong></span>
+</a>
+<div th:fragment="header" class="app-shell">
+  <aside id="app-navigation" class="sidebar" aria-label="Application menu">
+    <div class="side-brand"><a th:replace="~{fragments/layout :: brand}"></a>
+      <button type="button" class="icon-button mobile-close" aria-label="Close navigation" data-menu-close>
+        <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#close"/></svg>
+      </button>
+    </div>
+    <nav aria-label="Main" class="side-nav">
+      <p class="nav-caption">My account</p>
+      <a th:href="@{/dashboard}" title="Workspaces"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#layers"/></svg><span>Workspaces</span></a>
+      <a th:href="@{/onboarding}" title="My invitations"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#mail"/></svg><span>My invitations</span></a>
+      <th:block th:if="${administratorNavigation == true}">
+        <p class="nav-caption">Management</p>
+        <a th:href="@{/administration}" title="Administration"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"/></svg><span>Administration</span></a>
+        <a th:if="${platformNavigation == true or (administration != null and administration.platformAssigned)}" th:href="@{/platform/tenants}" title="Tenants"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"/></svg><span>Tenants</span></a>
+      </th:block>
+      <th:block th:if="${workspaceSelected == true}">
+        <p class="nav-caption">Workspace</p>
+        <a th:href="@{/workspace/services}" title="Services"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#grid"/></svg><span>Services</span></a>
+        <a th:href="@{/workspace/workflows}" title="Requests and tasks"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#tasks"/></svg><span>Requests &amp; tasks</span></a>
+        <a th:if="${configurationAccess == true}" th:href="@{/admin/configuration}" title="Configuration"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#settings"/></svg><span>Configuration</span></a>
+        <a th:if="${authorityAccess == true}" th:href="@{/admin/authority}" title="Authority"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#users"/></svg><span>Authority</span></a>
+        <a th:if="${auditAccess == true}" th:href="@{/admin/audit}" title="Audit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#history"/></svg><span>Audit</span></a>
+        <th:block th:if="${inAdministration != true}">
+          <p class="nav-caption">Expenses</p>
+          <a th:href="@{/workspace/catalogue}" title="New expense"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#receipt"/></svg><span>New expense</span></a>
+          <a th:href="@{/workspace/requests}" title="Expense requests"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"/></svg><span>Expense requests</span></a>
+        </th:block>
+      </th:block>
+    </nav>
+    <div class="side-bottom">
+      <button type="button" id="collapse-sidebar" aria-expanded="true" aria-controls="app-navigation" title="Collapse navigation">
+        <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#panel"/></svg><span>Collapse menu</span>
+      </button>
+    </div>
+  </aside>
+  <button type="button" class="nav-backdrop" data-menu-close aria-label="Dismiss menu" tabindex="-1" hidden></button>
+  <header class="app-topbar">
+    <button type="button" class="icon-button menu-toggle" id="open-menu" aria-label="Open navigation" aria-controls="app-navigation" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#menu"/></svg></button>
+    <a class="context-link" th:href="${inAdministration == true ? '/administration' : '/dashboard'}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"/></svg>
+      <span th:text="${inAdministration == true ? (state != null and state['tenant'] != null ? 'Administration / ' + state.tenant.name : 'Administration') : (workspaceName != null ? workspaceName : 'My account')}">My account</span>
+    </a>
+    <details class="profile-menu">
+      <summary><span class="avatar"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#user"/></svg></span><span class="account-name" th:text="${accountLabel ?: 'My profile'}">My profile</span><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-down"/></svg></summary>
+      <div class="profile-panel">
+        <strong th:text="${accountLabel ?: 'My account'}"></strong>
+        <a th:href="@{/dashboard}">Choose workspace</a>
+        <a th:href="@{/onboarding}">My invitations</a>
+        <form th:action="@{/logout}" method="post"><button type="submit">Sign out</button></form>
+      </div>
+    </details>
+  </header>
+  <dialog id="action-confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
+    <form method="dialog">
+      <span class="icon-tile warning"><svg aria-hidden="true" class="icon"><use href="/css/icons.svg#alert"/></svg></span>
+      <h2 id="confirmation-title">Confirm this change</h2><p id="confirmation-description"></p>
+      <div class="form-actions"><button class="button button-secondary" value="cancel" autofocus>Cancel</button>
+        <button class="button button-danger" value="confirm">Confirm</button></div>
+    </form>
+  </dialog>
+</div>
 </body></html>

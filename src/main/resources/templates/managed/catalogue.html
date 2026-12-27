@@ -1,6 +1,45 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><head th:replace="~{fragments/layout :: head('Published services')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace"><div class="page-heading"><div><p class="eyebrow">WORKSPACE / PUBLISHED SERVICES</p><h1>Business services, ready for you</h1><p class="lead">Start a tested, independently approved process in your current organization.</p></div><a class="button button-secondary" th:href="@{/workspace/workflows}">Your process requests</a></div>
-<div class="card empty" th:if="${services.isEmpty()}"><h2 th:text="${canInitiate ? 'No published services yet' : 'Service access is not enabled'}"></h2><p th:text="${canInitiate ? 'Your process owner can publish an independently approved package.' : 'Ask your workspace administrator for permission to start published business services.'}"></p><a th:href="@{/workspace/catalogue}">Open the expense reference</a></div>
-<div class="feature-grid"><article class="card service-card" th:each="service : ${services}"><span class="badge" th:text="${'VERSION '+service.version}"></span><h2 th:text="${service.title}"></h2><p>Published configuration with versioned forms and accountable task decisions.</p><a class="button" th:href="@{/workspace/services/{key}/start(key=${service.key})}">Start request <span aria-hidden="true">→</span></a></article></div>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Published services')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<div class="page-heading">
+    <div>
+      <p class="eyebrow">Workspace</p>
+      <h1>Business services</h1>
+      <p class="lead">Choose a service to start a request in this organization.</p>
+    </div>
+    <a class="button button-secondary" th:href="@{/workspace/workflows}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"></use></svg> My requests</a>
+  </div>
+
+  <section class="card biz-empty" th:if="${services.isEmpty()}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#briefcase"></use></svg></span>
+    <h2 th:text="${canInitiate ? 'No published services yet' : 'Service access is not enabled'}"></h2>
+    <p th:text="${canInitiate ? 'Services will appear here when your process owner publishes them.' : 'Ask your workspace administrator for permission to start business services.'}"></p>
+  </section>
+  <section th:unless="${services.isEmpty()}" aria-labelledby="service-heading" data-biz-list>
+    <div class="biz-toolbar">
+      <h2 id="service-heading">Available services <span class="biz-count" th:text="${services.size()}"></span></h2>
+      <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Search services" placeholder="Search services"></label>
+    </div>
+    <div class="feature-grid">
+      <article class="card biz-service" th:each="service : ${services}" data-biz-item>
+        <div class="biz-toolbar">
+          <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#layers"></use></svg></span>
+          <span class="biz-version" th:text="${'Version '+service.version}"></span>
+        </div>
+        <h3 th:text="${service.title}"></h3>
+        <a class="button" th:href="@{/workspace/services/{key}/start(key=${service.key})}" th:aria-label="${'Start request for '+service.title}">Start request <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+      </article>
+    </div>
+  </section>
+  <aside class="card biz-shortcut">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"></use></svg></span>
+    <div><h2>Expense claims</h2><p>Submit a claim or check an expense review.</p></div>
+    <a th:href="@{/workspace/catalogue}">Expense service <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+  </aside>
+</main>
+</body>
+</html>

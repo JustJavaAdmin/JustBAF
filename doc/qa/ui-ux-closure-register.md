@@ -1,8 +1,33 @@
 # UI/UX remediation and sign-off register
 
+## Redesign verification on 26 December 2026
+
+The redesign is running on the local development server. Automated checks passed. Live identity-provider and manual usability acceptance remain open. The December 18 evidence below records the earlier build separately.
+
+| Phase | Changes and evidence |
+| --- | --- |
+| 1. Interface review | The review found competing navigation highlights, 13 forms on the tenant page, repeated email entry and unclear recovery paths for expired verification and missing workspaces. |
+| 2. Shared design | Locally compiled Tailwind CSS, a locally served font and common icons give forms, feedback, focus indicators and destructive actions consistent treatment. |
+| 3. Navigation | The current section and tenant are visible in the shared layout. Role-aware links, a keyboard-operated mobile drawer and a route back to verification help users reach permitted work. |
+| 4. Platform administration | Administrators can search the tenant list, prepare and review a setup, then follow its progress. |
+| 5. Tenant administration | The overview leads to separate task panels. The invitation flow checks an email once, shows the account choice and explains role approval before submission. See the [onboarding walkthrough](../tenant-onboarding-guide.md). |
+| 6. Employee workspace | Workspace selection, pending invitations and the empty state give the employee a next action. |
+| 7. Business and configuration | Updated service, expense, task, approval, audit and workflow configuration screens share the new layout and action patterns. |
+| 8. Verification | The Java suite and offline Chrome checks passed. The local server also passed public-page, static asset and protected-route smoke checks. |
+
+### Evidence and limits
+
+- Maven ran 137 tests including fixture generation with zero failures, errors or skips. This run did not repeat the PostgreSQL integration profile.
+- Chrome exercised 39 rendered fixtures and seven additional tenant panels at widths of 320, 390, 768, 1024 and 1440 CSS pixels. All 230 layouts passed the configured checks. Interaction coverage included keyboard navigation, search, audit filters, account choice, approval guidance and cancelling a destructive action.
+- The [testing guide](../testing-guide.md#interface-build-and-offline-browser-checks) explains how to regenerate the report at `target/interface-checks/results.json` and the 92 desktop and mobile screenshots. They use sample identities and data. Automated accessibility checks alone cannot establish conformance.
+- On the restarted local server, the landing and session-help pages returned HTTP 200. All 20 checked static assets matched the files on disk. Six protected routes redirected anonymous visitors to sign-in.
+- Live Keycloak sign-in and step-up, real invitation delivery and acceptance, assistive technology, manual zoom and user walkthroughs still require verification. No employee was created or invited during these checks.
+
+## Historical baseline from 18 December 2026
+
 Updated 18 December 2026. Baseline: the 19 findings in [the comprehensive review](ui-ux-review.md). This register supersedes that review's original open-status statements while preserving its findings and acceptance criteria.
 
-## Current disposition
+### Disposition at the time
 
 Implementation changes now address all 19 finding areas. The four P1 defects have code corrections and appropriate server/rendering evidence. **Full UI/UX sign-off remains pending**, because the browser access host is unavailable and authenticated visual, keyboard, screen-reader, responsive/zoom and real identity-provider acceptance have not been executed. Measured authenticated performance qualification is also pending. Implementation evidence is distinguished from those acceptance gates below; “implemented” does not mean a manual sign-off was obtained.
 

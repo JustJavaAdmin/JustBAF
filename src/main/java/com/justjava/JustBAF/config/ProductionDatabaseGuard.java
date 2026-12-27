@@ -13,6 +13,8 @@ public class ProductionDatabaseGuard {
         return args -> {
             Boolean privileged=jdbc.queryForObject("""
                     select r.rolsuper or r.rolbypassrls or r.rolcreaterole or r.rolcreatedb or exists(
+                      select 1 from pg_roles control_role where control_role.rolname in ('baf_control_owner','baf_control_executor','baf_identity_worker')
+                      and pg_has_role(current_user,control_role.oid,'MEMBER')) or exists(
                       select 1 from pg_class c where pg_has_role(current_user,c.relowner,'MEMBER') and c.relkind='r'
                       and (c.relname like 'baf_%' or lower(c.relname) like 'act_%'))
                     from pg_roles r where r.rolname=current_user

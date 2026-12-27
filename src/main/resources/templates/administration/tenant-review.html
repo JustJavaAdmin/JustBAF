@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Review tenant setup')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view pf-wizard">
+  <a class="back-link" th:href="@{/platform/tenants}">← All tenants</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Tenant setup</p>
+      <h1>Review tenant setup</h1>
+      <p class="lead">Check the organization and administrator email before saving.</p>
+    </div>
+    <ol class="pf-steps" aria-label="Tenant setup steps">
+      <li class="is-done"><span><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg></span> Details</li>
+      <li aria-current="step"><span>2</span> Review</li>
+    </ol>
+  </div>
+  <div class="alert" role="alert" th:if="${setupError}">
+    <p th:text="${setupError}"></p>
+    <p>If you are unsure whether the tenant was saved, check the tenant list first. Retry from this page to reuse the same request.</p>
+  </div>
+  <section class="card pf-summary">
+    <div class="pf-heading">
+      <h2 th:text="${tenant.tenantName}"></h2>
+      <a th:href="@{/platform/tenants/new(draft=${tenant.commandKey})}">Edit setup</a>
+    </div>
+    <dl>
+      <dt>Tenant key</dt><dd th:text="${tenant.tenantKey}"></dd>
+      <dt>Time zone</dt><dd th:text="${tenant.timeZone}"></dd>
+      <dt>Default currency</dt><dd th:text="${tenant.currency}"></dd>
+      <dt>First organization</dt><dd th:text="${tenant.organizationName}"></dd>
+      <dt>Organization code</dt><dd th:text="${tenant.organizationCode}"></dd>
+      <dt>Administrator</dt><dd th:text="${tenant.administratorName}"></dd>
+      <dt>Administrator email</dt><dd th:text="${tenant.administratorEmail}"></dd>
+      <dt>Setup reason</dt><dd class="pf-reason-text" th:text="${tenant.reason}"></dd>
+    </dl>
+    <div class="notice">
+      <strong>What happens next</strong>
+      <p>The tenant starts in setup. Configure capacity and invite the administrator before activation. Saving alone sends no email and grants no access.</p>
+    </div>
+    <p class="pf-draft">This draft is available only in this session until <time th:attr="datetime=${expiresAt}" th:text="${expiresAt}"></time>.</p>
+    <form class="form-actions" th:action="@{/platform/tenants}" method="post">
+      <input type="hidden" name="commandKey" th:value="${tenant.commandKey}">
+      <input type="hidden" name="reviewToken" th:value="${reviewToken}">
+      <a class="button button-secondary" th:href="@{/platform/tenants/new(draft=${tenant.commandKey})}">Back to details</a>
+      <button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg> Save tenant setup</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

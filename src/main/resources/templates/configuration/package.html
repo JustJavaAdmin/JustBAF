@@ -1,2 +1,68 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><head th:replace="~{fragments/layout :: head('Import a process package')}"></head><body><a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace narrow"><a class="back-link" th:href="@{/admin/configuration}">← Configuration studio</a><p class="eyebrow">PROCESS / SECURE IMPORT</p><h1>Connect a model to your business</h1><p class="lead">Import external BPMN and bind its stable activity IDs to immutable forms and approved operations.</p><form class="card" th:action="@{/admin/configuration/packages}" method="post" enctype="multipart/form-data"><input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}"><p class="alert" role="alert" th:if="${error}" th:text="${error}"></p><div class="editor-grid"><div class="field"><label for="key">Package key</label><input id="key" name="key" th:value="${input['key']}" pattern="[a-z][a-z0-9-]{0,79}" maxlength="80" required></div><div class="field"><label for="title">Package title</label><input id="title" name="title" th:value="${input['title']}" required maxlength="160"></div></div><div class="field"><label for="startFormId">Start form version</label><select id="startFormId" name="startFormId" required><option value="">Select a form</option><option th:each="form : ${forms}" th:value="${form.id}" th:selected="${input['startFormId'] == form.id.toString()}" th:text="${form.title+' · v'+form.version+' · '+form.id}"></option></select></div><div class="field"><label for="modelFile">BPMN model (UTF-8, up to 1 MiB)</label><input type="file" id="modelFile" name="modelFile" accept=".xml,.bpmn,.bpmn20.xml" required></div><div class="notice">Current executable profile: acyclic start/end events, user tasks, exclusive routing and managed notification enqueue. Scripts, imported hooks, arbitrary expressions, parallel execution and loops are rejected.</div><div class="field"><label for="userTasks">Typed user-task bindings (JSON)</label><textarea th:text="${input['userTasks'] ?: '{}'}" id="userTasks" name="userTasks" rows="16" spellcheck="false" class="code-editor" required>{}</textarea><span class="secondary">Map each user task ID to formId, assignment, authorityAction, amountField, currencyField, actions, outcomeVariable and preventSelfApproval. Form IDs must refer to the same schema version as the start form. Use the example draft to inspect a complete binding.</span></div><div class="field"><label for="serviceTasks">Approved service bindings (JSON)</label><textarea th:text="${input['serviceTasks'] ?: '{}'}" id="serviceTasks" name="serviceTasks" rows="3" spellcheck="false" class="code-editor">{}</textarea><span class="secondary">Map each service task ID to "notification.enqueue". No arbitrary class, network endpoint or bean name is accepted.</span></div><div class="field"><label for="endOutcomes">End-event business outcomes (JSON)</label><textarea th:text="${input['endOutcomes'] ?: '{}'}" id="endOutcomes" name="endOutcomes" rows="4" class="code-editor" required>{}</textarea><span class="secondary">Map every end-event ID to APPROVED, REJECTED or COMPLETED. Each end requires a passing scenario. Outcomes come from this binding, not the last task action.</span></div><button class="button" type="submit">Validate and save draft</button></form><script src="/js/process-designer.js" defer></script></main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Import a process package')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business narrow biz-review">
+<a class="back-link" th:href="@{/admin/configuration}">← Configuration studio</a>
+  <p class="eyebrow">Process design</p>
+  <h1>Import a process package</h1>
+  <p class="lead">Connect a BPMN model to a start form, then review how its activities and outcomes are mapped.</p>
+  <form class="card" th:action="@{/admin/configuration/packages}" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="commandKey" th:value="${input['commandKey'] ?: commandKey}">
+    <p class="alert" role="alert" th:if="${error}" th:text="${error}"></p>
+    <div class="biz-stage"><span>01</span><h2>Package details</h2></div>
+    <div class="editor-grid">
+      <div class="field">
+        <label for="title">Package title</label>
+        <input id="title" name="title" th:value="${input['title']}" required maxlength="160" placeholder="Travel approval">
+      </div>
+      <div class="field">
+        <label for="key">Package key</label>
+        <input id="key" name="key" th:value="${input['key']}" pattern="[a-z][a-z0-9-]{0,79}" maxlength="80" required placeholder="travel-approval">
+      </div>
+    </div>
+    <div class="field">
+      <label for="startFormId">Start form version</label>
+      <select id="startFormId" name="startFormId" required>
+        <option value="">Select a form</option>
+        <option th:each="form : ${forms}" th:value="${form.id}" th:selected="${input['startFormId'] == form.id.toString()}" th:text="${form.title+' · v'+form.version+' · '+form.id}"></option>
+      </select>
+      <span class="secondary" th:if="${forms.isEmpty()}">No forms yet. <a th:href="@{/admin/configuration}">Create a form</a> before importing a package.</span>
+    </div>
+    <div class="biz-stage"><span>02</span><h2>Model and activities</h2></div>
+    <p class="secondary">Use a model with start and end events, user tasks, exclusive routing or managed notifications. Loops, parallel execution, scripts, imported hooks and arbitrary expressions are unsupported.</p>
+    <div class="field">
+      <label for="modelFile">BPMN model (UTF-8, up to 1 MiB)</label>
+      <input type="file" id="modelFile" name="modelFile" accept=".xml,.bpmn,.bpmn20.xml" required>
+    </div>
+    <div class="biz-stage"><span>03</span><h2>Review mappings</h2></div>
+    <p class="secondary">Apply any guided changes above, then check the generated bindings. You can also enter the JSON directly.</p>
+    <details class="biz-inspect" th:open="${error != null}">
+      <summary>Advanced activity bindings (JSON)</summary>
+      <div class="field">
+        <label for="userTasks">Typed user-task bindings</label>
+        <textarea th:text="${input['userTasks'] ?: '{}'}" id="userTasks" name="userTasks" rows="10" spellcheck="false" class="code-editor" required>{}</textarea>
+        <span class="secondary">Map each task ID to formId, assignment, authorityAction, amountField, currencyField, actions, outcomeVariable and preventSelfApproval. Use the same schema version as the start form.</span>
+      </div>
+      <div class="field">
+        <label for="serviceTasks">Approved service bindings</label>
+        <textarea th:text="${input['serviceTasks'] ?: '{}'}" id="serviceTasks" name="serviceTasks" rows="3" spellcheck="false" class="code-editor">{}</textarea>
+        <span class="secondary">Map service task IDs to "notification.enqueue". Classes, network endpoints and bean names are unsupported.</span>
+      </div>
+      <div class="field">
+        <label for="endOutcomes">End-event business outcomes</label>
+        <textarea th:text="${input['endOutcomes'] ?: '{}'}" id="endOutcomes" name="endOutcomes" rows="4" class="code-editor" required>{}</textarea>
+        <span class="secondary">Map every end-event ID to APPROVED, REJECTED or COMPLETED. Each end requires a passing scenario.</span>
+      </div>
+    </details>
+    <div class="form-actions">
+      <a class="button button-secondary" th:href="@{/admin/configuration}">Cancel</a>
+      <button class="button" type="submit">Validate and save draft</button>
+    </div>
+  </form>
+  <script src="/js/process-designer.js" defer></script>
+</main>
+</body>
+</html>

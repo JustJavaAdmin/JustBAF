@@ -38,7 +38,18 @@ class AdministrationWebTest {
     @Test void pendingAssignmentDoesNotOfferProvisioningCommands() throws Exception {
         when(access.overview(any(),eq(false),eq(true))).thenReturn(new AdministrationAccess.Overview(true,false,true,false,List.of()));
         mvc.perform(get("/administration").with(oidcLogin().idToken(t -> t.issuer("https://identity.example.invalid")).authorities(() -> "ROLE_JUSTBAF_TENANT_ADMIN")))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Awaiting administrator assignment")));
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Awaiting administrator assignment")))
+            .andExpect(content().string(containsString("/administration/reauthenticate?returnTo=/administration")));
+    }
+    @Test void deniedAdministratorCanRefreshIdentityWithoutReplayingAnAction() throws Exception {
+        when(access.overview(any(),eq(false),eq(true))).thenThrow(
+                new org.springframework.security.access.AccessDeniedException("Verification required"));
+        mvc.perform(get("/administration").accept("text/html")
+                .with(oidcLogin().idToken(t -> t.issuer("https://identity.example.invalid"))
+                .authorities(() -> "ROLE_JUSTBAF_TENANT_ADMIN")))
+            .andExpect(status().isForbidden())
+            .andExpect(content().string(containsString("/administration/reauthenticate?returnTo=/administration")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("/workspace/workflows"))));
     }
     @Test void tenantLabelsAreEscaped() throws Exception {
         when(access.overview(any(),anyBoolean(),anyBoolean())).thenReturn(new AdministrationAccess.Overview(true,false,true,false,

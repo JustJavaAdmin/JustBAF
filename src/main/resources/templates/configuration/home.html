@@ -1,8 +1,98 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en"><head th:replace="~{fragments/layout :: head('Configuration studio')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header><main id="main" class="workspace">
-<div class="page-heading"><div><p class="eyebrow">CONFIGURATION STUDIO</p><h1>Design once. Run with confidence.</h1><p class="lead">Version your information and forms, bind a process, test its routes and obtain independent approval.</p></div><form th:if="${canWrite}" th:action="@{/admin/configuration/example}" method="post"><input type="hidden" name="commandKey" th:value="${commandKey}"><button class="button button-secondary" type="submit">Create example draft</button></form></div>
-<div class="notice"><strong>Independent review is built in.</strong> The maker can test a draft, but another authorized person must approve its exact checksum before publication. The example creates draft configuration only.</div>
-<section class="studio-section"><div class="page-heading"><div><span class="step">01 / INFORMATION</span><h2>Object schemas</h2></div><a class="button" th:if="${canWrite}" th:href="@{/admin/configuration/schemas/new}">New schema</a></div><p class="secondary" th:if="${schemas.isEmpty()}">No schema versions yet. Define the information a process will use.</p><div class="feature-grid"><article class="card" th:each="schema : ${schemas}"><span class="badge" th:text="${'VERSION '+schema.version}"></span><h3><a th:href="@{/admin/configuration/schemas/{id}(id=${schema.id})}" th:text="${schema.title}"></a></h3><p th:text="${schema.fields.size()+' typed fields'}"></p><code class="secondary" th:text="${schema.id}"></code><p><a th:if="${canWrite}" th:href="@{/admin/configuration/forms/new(schema=${schema.id})}">Create a form for this version →</a></p></article></div></section>
-<section class="studio-section"><span class="step">02 / EXPERIENCE</span><h2>Form versions</h2><p class="secondary" th:if="${forms.isEmpty()}">Create a form from an existing schema. Choose which fields people can edit.</p><div class="feature-grid"><article class="card" th:each="form : ${forms}"><span class="badge" th:text="${'VERSION '+form.version}"></span><h3><a th:href="@{/admin/configuration/forms/{id}(id=${form.id})}" th:text="${form.title}"></a></h3><p th:text="${form.fields.size()+' visible fields'}"></p><code class="secondary" th:text="${form.id}"></code></article></div></section>
-<section class="studio-section"><div class="page-heading"><div><span class="step">03 / PROCESS &amp; RELEASE</span><h2>Process packages</h2></div><a class="button" th:if="${canWrite}" th:href="@{/admin/configuration/packages/new}">Import BPMN package</a></div><p class="secondary" th:if="${drafts.isEmpty()}">Start with the example or import your supported external BPMN model.</p><div class="request-list"><article class="card request-row" th:each="draft : ${drafts}"><div><h3><a th:href="@{/admin/configuration/packages/{id}(id=${draft.id})}" th:text="${draft.content.title}"></a></h3><span class="secondary" th:text="${'Revision '+draft.revision}"></span></div><span class="badge" th:attr="data-outcome=${draft.state}" th:text="${(statusLabels != null ? statusLabels[draft.state] : null) ?: #strings.capitalize(#strings.toLowerCase(draft.state))}"></span><span class="secondary" th:text="${draft.content.userTasks.size()+' human task bindings'}"></span><a th:href="@{/admin/configuration/packages/{id}(id=${draft.id})}">Review package →</a></article></div></section>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Configuration studio')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<div class="page-heading">
+    <div>
+      <p class="eyebrow">Service design</p>
+      <h1>Configuration studio</h1>
+      <p class="lead">Define the data, build a form and connect it to a process for independent review.</p>
+    </div>
+    <form th:if="${canWrite}" th:action="@{/admin/configuration/example}" method="post">
+      <input type="hidden" name="commandKey" th:value="${commandKey}">
+      <button class="button button-secondary" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Create example draft</button>
+    </form>
+  </div>
+  <div class="biz-stages" role="group" aria-label="Configuration sections">
+    <a class="card" href="#schemas"><span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#layers"></use></svg></span> Schema versions <strong th:text="${schemas.size()}"></strong></a>
+    <a class="card" href="#forms"><span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#file"></use></svg></span> Form versions <strong th:text="${forms.size()}"></strong></a>
+    <a class="card" href="#packages"><span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#briefcase"></use></svg></span> Packages <strong th:text="${drafts.size()}"></strong></a>
+  </div>
+
+  <section id="schemas" class="studio-section biz-studio-list" data-biz-list>
+    <div class="biz-toolbar">
+      <h2>Object schemas</h2>
+      <div class="biz-filter">
+        <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Find a schema" placeholder="Find a schema"></label>
+        <a class="button" th:if="${canWrite}" th:href="@{/admin/configuration/schemas/new}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> New schema</a>
+      </div>
+    </div>
+    <div class="card" th:if="${schemas.isEmpty()}">
+      <h3>No schema versions yet</h3>
+      <p>Each schema defines the information a service needs. Start with fields such as purpose, amount and currency.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="card" th:each="schema : ${schemas}" data-biz-item>
+        <div class="biz-toolbar">
+          <h3><a th:href="@{/admin/configuration/schemas/{id}(id=${schema.id})}" th:text="${schema.title}"></a></h3>
+          <span class="biz-version" th:text="${'v'+schema.version}"></span>
+        </div>
+        <p class="secondary" th:text="${schema.fields.size()+' typed fields'}"></p>
+        <details><summary>Version reference</summary><code th:text="${schema.id}"></code></details>
+        <a class="button button-secondary" th:if="${canWrite}" th:href="@{/admin/configuration/forms/new(schema=${schema.id})}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Create a form</a>
+      </article>
+    </div>
+  </section>
+  <section id="forms" class="studio-section biz-studio-list" data-biz-list>
+    <div class="biz-toolbar">
+      <h2>Form versions</h2>
+      <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Find a form" placeholder="Find a form"></label>
+    </div>
+    <div class="card" th:if="${forms.isEmpty()}">
+      <h3>No forms yet</h3>
+      <p>Choose a <a href="#schemas">schema version</a> to create a form and decide which fields people can edit.</p>
+    </div>
+    <div class="feature-grid">
+      <article class="card" th:each="form : ${forms}" data-biz-item>
+        <div class="biz-toolbar">
+          <h3><a th:href="@{/admin/configuration/forms/{id}(id=${form.id})}" th:text="${form.title}"></a></h3>
+          <span class="biz-version" th:text="${'v'+form.version}"></span>
+        </div>
+        <p class="secondary" th:text="${form.fields.size()+' visible fields'}"></p>
+        <details><summary>Version reference</summary><code th:text="${form.id}"></code></details>
+      </article>
+    </div>
+  </section>
+  <section id="packages" class="studio-section biz-studio-list" data-biz-list>
+    <div class="biz-toolbar">
+      <h2>Process packages</h2>
+      <div class="biz-filter">
+        <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Find a package" placeholder="Find a package"></label>
+        <a class="button" th:if="${canWrite}" th:href="@{/admin/configuration/packages/new}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Import BPMN package</a>
+      </div>
+    </div>
+    <p class="secondary">A second authorized person must approve the tested version before publication.</p>
+    <div class="card" th:if="${drafts.isEmpty()}">
+      <h3>No process packages yet</h3>
+      <p th:if="${canWrite}">Create an example draft or import a BPMN model. Drafts stay private to the configuration process until published.</p>
+    </div>
+    <div class="card biz-register" th:unless="${drafts.isEmpty()}">
+      <article class="biz-row" th:each="draft : ${drafts}" data-biz-item>
+        <div>
+          <h3><a th:href="@{/admin/configuration/packages/{id}(id=${draft.id})}" th:text="${draft.content.title}"></a></h3>
+          <p class="biz-metadata">
+            <span th:text="${'Revision '+draft.revision}"></span>
+            <span th:text="${draft.content.userTasks.size()+' human task bindings'}"></span>
+          </p>
+        </div>
+        <span class="badge" th:attr="data-outcome=${draft.state}" th:text="${(statusLabels != null ? statusLabels[draft.state] : null) ?: #strings.capitalize(#strings.toLowerCase(draft.state))}"></span>
+        <a class="button button-secondary" th:href="@{/admin/configuration/packages/{id}(id=${draft.id})}">Review package <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg></a>
+      </article>
+    </div>
+  </section>
+</main>
+</body>
+</html>

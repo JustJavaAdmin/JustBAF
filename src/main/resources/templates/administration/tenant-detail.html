@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Tenant details')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view" th:with="tenant=${detail.tenant}">
+  <a class="back-link" th:href="@{/platform/tenants}">← All tenants</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Tenant details</p>
+      <h1 th:text="${tenant.name}"></h1>
+      <p class="lead">Tenant key <strong th:text="${tenant.tenantKey}"></strong></p>
+    </div>
+    <span class="badge pf-state" th:attr="data-status=${tenant.status}" th:text="${#strings.capitalize(#strings.toLowerCase(tenant.status))}"></span>
+  </div>
+  <section class="card pf-message" th:if="${tenant.setupId == null}">
+    <h2>Existing tenant</h2>
+    <p>This tenant was created before the current setup process. Its status and memberships are unchanged.</p>
+  </section>
+  <div class="pf-detail" th:if="${tenant.setupId != null}">
+    <section class="card pf-summary">
+      <h2>Setup progress</h2>
+      <th:block th:if="${tenant.status == 'ACTIVE' or tenant.status == 'PROVISIONING'}">
+        <ol class="pf-progress" aria-label="Tenant setup progress">
+          <li class="is-done"><span><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg></span>
+            <div><strong>Tenant saved</strong><p>The organization and initial administrator contact are on file.</p></div>
+          </li>
+          <li th:class="${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING' ? 'is-current' : 'is-done'}"
+              th:attr="aria-current=${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING' ? 'step' : null}">
+            <span><th:block th:if="${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING'}">2</th:block>
+              <svg th:unless="${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING'}" class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg>
+            </span>
+            <div><strong>Administrator invitation</strong>
+              <p th:if="${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING'}">Check capacity and the administrator’s email, then start or review the invitation.</p>
+              <p th:unless="${tenant.setupState == 'WAITING_FOR_IDENTITY_PROVISIONING'}">The initial invitation was prepared.</p>
+            </div>
+          </li>
+          <li th:class="${tenant.setupState == 'INVITED' ? 'is-current' : ((tenant.setupState == 'READY' or tenant.setupState == 'ACTIVE') ? 'is-done' : '')}"
+              th:attr="aria-current=${tenant.setupState == 'INVITED' ? 'step' : null}">
+            <span><th:block th:unless="${tenant.setupState == 'READY' or tenant.setupState == 'ACTIVE'}">3</th:block>
+              <svg th:if="${tenant.setupState == 'READY' or tenant.setupState == 'ACTIVE'}" class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg>
+            </span>
+            <div><strong>Invitation acceptance</strong>
+              <p th:if="${tenant.setupState == 'INVITED'}">Check invitation status while the administrator verifies their account and accepts.</p>
+              <p th:if="${tenant.setupState == 'READY' or tenant.setupState == 'ACTIVE'}">The administrator accepted the invitation.</p>
+            </div>
+          </li>
+          <li th:class="${tenant.setupState == 'ACTIVE' ? 'is-done' : (tenant.setupState == 'READY' ? 'is-current' : '')}"
+              th:attr="aria-current=${tenant.setupState == 'READY' ? 'step' : null}">
+            <span><th:block th:unless="${tenant.setupState == 'ACTIVE'}">4</th:block>
+              <svg th:if="${tenant.setupState == 'ACTIVE'}" class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg>
+            </span>
+            <div><strong>Activation</strong>
+              <p th:if="${tenant.setupState == 'READY'}">Open the tenant to review readiness and activate it.</p>
+              <p th:if="${tenant.setupState == 'ACTIVE'}">The tenant is active.</p>
+            </div>
+          </li>
+        </ol>
+      </th:block>
+      <p th:unless="${tenant.status == 'ACTIVE' or tenant.status == 'PROVISIONING'}">Open the tenant to review its lifecycle status and available actions.</p>
+      <a class="button" th:href="@{/administration/tenants/{id}/manage(id=${tenant.id})}">Manage onboarding, capacity and access <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+    </section>
+    <section class="card pf-summary">
+      <h2>Tenant profile</h2>
+      <dl>
+        <dt>Initial organization</dt><dd th:text="${detail.organizationName}"></dd>
+        <dt>Organization code</dt><dd th:text="${detail.organizationCode}"></dd>
+        <dt>Time zone</dt><dd th:text="${detail.timeZone}"></dd>
+        <dt>Currency</dt><dd th:text="${detail.currency}"></dd>
+        <dt>Created</dt><dd><time th:attr="datetime=${tenant.createdAt}" th:text="${tenant.createdAt}"></time></dd>
+      </dl>
+      <details>
+        <summary>Initial administrator contact</summary>
+        <p><strong th:text="${detail.administratorName}"></strong><br><span th:text="${detail.administratorEmail}"></span></p>
+      </details>
+      <details>
+        <summary>Technical details</summary>
+        <dl><dt>Setup state</dt><dd th:text="${tenant.setupState}"></dd><dt>Revision</dt><dd th:text="${tenant.revision}"></dd></dl>
+      </details>
+    </section>
+  </div>
+</main>
+</body>
+</html>

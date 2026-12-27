@@ -1,0 +1,49 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('My invitations')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace choices">
+  <div class="page-heading">
+    <div><p class="eyebrow">My account</p><h1>My invitations</h1>
+    <p class="lead">Only invitations for the account you’re signed in with appear here.</p></div>
+    <a class="button button-secondary" th:href="@{/dashboard}">Choose workspace <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+  </div>
+  <section class="card empty" th:if="${!enabled or invitations.isEmpty()}">
+    <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg></span>
+    <h2 th:text="${enabled ? 'No invitations to review' : 'Invitations are unavailable'}"></h2>
+    <p th:if="${enabled}">Check that you used the email address your organization invited. If you just received an email, complete the verification steps and check again.</p>
+    <p th:unless="${enabled}">Contact your administrator to find out when you can join your organization.</p>
+    <a th:if="${enabled}" class="button" th:href="@{/onboarding}">Check again</a>
+  </section>
+  <div class="invitation-list">
+    <article class="card received" th:each="invite : ${invitations}" th:with="ready=${invite.state == 'READY'},accepted=${invite.state == 'ACCEPTED'}">
+      <div class="invitation-heading">
+        <span class="icon-tile"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"></use></svg></span>
+        <div><h2 th:text="${invite.tenant}"></h2><p th:text="${invite.organization}"></p></div>
+        <span class="badge" th:attr="data-state=${invite.state}" th:text="${ready ? 'Ready to accept' : (accepted ? 'Accepted' : #strings.capitalize(#strings.toLowerCase(#strings.replace(invite.state,'_',' '))))}"></span>
+      </div>
+      <th:block th:if="${ready}">
+        <p th:if="${invite.administrator}">You’re invited to manage this tenant. Complete email verification and sign in with your second factor before accepting.</p>
+        <p th:unless="${invite.administrator}">Accept to join this organization. Continue only if you recognize the organization and expected this invitation.</p>
+        <form th:action="@{/onboarding/accept}" method="post">
+          <input type="hidden" name="invitationId" th:value="${invite.id}">
+          <input type="hidden" name="commandKey" th:value="${keys.next()}">
+          <div class="card-footer"><button class="button" type="submit"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg>Accept verified invitation</button>
+          <a th:if="${invite.administrator}" th:href="@{/administration/reauthenticate(returnTo='/onboarding')}">Verify my identity</a></div>
+        </form>
+      </th:block>
+      <th:block th:if="${accepted}">
+        <p>Your invitation is accepted. Your workspace is available once the tenant and your membership are active.</p>
+        <a class="button" th:href="@{/dashboard}">Choose workspace <svg aria-hidden="true" class="icon"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+      </th:block>
+      <p th:if="${invite.state == 'PENDING'}">Your organization is setting up your account. Check again shortly or contact your administrator.</p>
+    </article>
+  </div>
+  <aside class="help-line" th:if="${administratorNavigation == true}">
+    <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg>
+    <span>Managing access for someone else? <a th:href="@{/administration}">Open administration</a></span>
+  </aside>
+</main>
+</body></html>

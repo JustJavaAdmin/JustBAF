@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Tenants')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view">
+  <a class="back-link" th:href="@{/administration}">← Administration</a>
+  <div class="page-heading">
+    <div>
+      <p class="eyebrow">Platform administration</p>
+      <h1>Tenants</h1>
+      <p class="lead">Check tenant status and continue setup where you left off.</p>
+    </div>
+    <a class="button" th:if="${enabled}" th:href="@{/platform/tenants/new}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> New tenant
+    </a>
+  </div>
+  <section class="card pf-message" th:if="${!enabled}">
+    <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#settings"></use></svg></span>
+    <h2>Tenant setup is disabled</h2>
+    <p>Ask your deployment operator to configure the administration connection and complete the required checks.</p>
+  </section>
+  <section th:if="${enabled}" class="card pf-inventory" aria-label="Tenant inventory">
+    <form class="pf-filters" th:action="@{/platform/tenants}" method="get" role="search" aria-label="Find tenants">
+      <div class="pf-search">
+        <label for="query">Tenant name or key</label>
+        <input id="query" name="query" type="search" th:value="${query}" maxlength="160" placeholder="Search by name or key">
+      </div>
+      <div>
+        <label for="status">Status</label>
+        <select id="status" name="status">
+          <option value="">All statuses</option>
+          <option th:each="value : ${ {'PROVISIONING','ACTIVE','SUSPENDED','OFFBOARDING','ARCHIVED'} }"
+                  th:value="${value}" th:text="${#strings.capitalize(#strings.toLowerCase(value))}" th:selected="${status == value}"></option>
+        </select>
+      </div>
+      <button class="button button-secondary" type="submit">
+        <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg> Search tenants
+      </button>
+      <a th:href="@{/platform/tenants}" th:if="${!#strings.isEmpty(query) or !#strings.isEmpty(status)}">Clear filters</a>
+    </form>
+    <section class="pf-message" th:if="${page.tenants.isEmpty()}">
+      <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"></use></svg></span>
+      <th:block th:if="${!#strings.isEmpty(query) or !#strings.isEmpty(status)}">
+        <h2>No matching tenants</h2>
+        <p>Try a shorter name, search by the tenant key or clear the filters above.</p>
+      </th:block>
+      <th:block th:unless="${!#strings.isEmpty(query) or !#strings.isEmpty(status)}">
+        <h2>No tenants to display</h2>
+        <p>Choose New tenant to set up an organization and record its first administrator.</p>
+      </th:block>
+    </section>
+    <th:block th:unless="${page.tenants.isEmpty()}">
+      <table class="pf-table" aria-label="Tenants and setup progress">
+        <thead><tr><th scope="col">Tenant</th><th scope="col">Status</th><th scope="col">Setup</th><th scope="col">Created</th></tr></thead>
+        <tbody>
+          <tr th:each="tenant : ${page.tenants}">
+            <th scope="row">
+              <a class="pf-tenant-name" th:href="@{/platform/tenants/{id}(id=${tenant.id})}">
+                <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"></use></svg></span>
+                <span><strong th:text="${tenant.name}"></strong><small th:text="${tenant.tenantKey}"></small></span>
+              </a>
+            </th>
+            <td data-label="Status"><span class="badge pf-state" th:attr="data-status=${tenant.status}" th:text="${#strings.capitalize(#strings.toLowerCase(tenant.status))}"></span></td>
+            <td data-label="Setup" th:switch="${tenant.setupState}">
+              <span th:case="'WAITING_FOR_IDENTITY_PROVISIONING'">Administrator setup</span>
+              <span th:case="'INVITED'">Awaiting acceptance</span>
+              <span th:case="'READY'">Ready to activate</span>
+              <span th:case="'ACTIVE'">Complete</span>
+              <span th:case="*">Existing tenant</span>
+            </td>
+            <td data-label="Created"><time th:attr="datetime=${tenant.createdAt}" th:text="${tenant.createdAt}"></time></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pf-pagination">
+        <span th:text="${page.tenants.size() == 1 ? '1 tenant on this page' : page.tenants.size() + ' tenants on this page'}"></span>
+        <a class="button button-secondary" th:if="${page.nextBefore != null}" th:href="@{/platform/tenants(query=${query},status=${status},before=${page.nextBefore},beforeId=${page.nextBeforeId})}">
+          Next page <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg>
+        </a>
+      </div>
+    </th:block>
+  </section>
+  <a class="pf-utility" th:if="${enabled}" th:href="@{/administration/reauthenticate(returnTo='/platform/tenants')}">
+    <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg> Verify your identity
+  </a>
+</main>
+</body>
+</html>

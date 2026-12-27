@@ -1,1 +1,33 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Published version history')}"></head><body><a class="skip-link" href="#main">Skip to content</a><div th:replace="~{fragments/layout :: header}"></div><main id="main" class="workspace"><a class="back-link" th:href="@{/admin/configuration}">Configuration studio</a><h1>Published version history</h1><p th:text="${packageKey}"></p><p class="notice">Activation changes new requests only. Running requests retain their original package. Showing the most recent 200 published versions.</p><p class="notice" role="status" th:if="${param.activated}">Version activated for new requests.</p><div class="card" th:if="${versions.isEmpty()}"><h2>No published versions</h2><p>Complete independent review and publish a draft first.</p></div><article class="card studio-section" th:each="version : ${versions}"><h2 th:text="${version.process.title+' · v'+version.process.version}"></h2><p class="badge" th:text="${version.active ? 'Active for new requests' : 'Available previous version'}"></p><p class="checksum" th:text="${version.process.checksum}"></p><p><a th:href="@{/admin/configuration/forms/{id}(id=${version.process.content.startFormId})}">Inspect start form</a></p><details><summary>Exact version bindings and outcomes</summary><pre class="code-block" th:text="${version.process.content}"></pre></details><form th:if="${canActivate and !version.active}" method="post" th:action="@{/admin/configuration/versions/{id}/activation(id=${version.process.id})}"><label class="radio"><input type="checkbox" required>I confirm this version should be used for new requests.</label><button class="button" type="submit">Activate this version</button></form></article></main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Published version history')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<a class="back-link" th:href="@{/admin/configuration}">← Configuration studio</a>
+  <p class="eyebrow" th:text="${packageKey}"></p>
+  <h1>Published version history</h1>
+  <p class="lead">The 200 most recent versions appear here. Activation affects new requests only. Current requests keep their original version.</p>
+  <p class="notice" role="status" th:if="${param.activated}">Version activated for new requests.</p>
+  <section class="card biz-empty" th:if="${versions.isEmpty()}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#history"></use></svg></span>
+    <h2>No published versions</h2>
+    <p>Complete independent review and publish a draft first.</p>
+  </section>
+  <article class="card studio-section" th:each="version : ${versions}">
+    <div class="biz-toolbar">
+      <h2 th:text="${version.process.title+' · v'+version.process.version}"></h2>
+      <span class="badge" th:attr="data-outcome=${version.active ? 'ACTIVE' : 'INACTIVE'}" th:text="${version.active ? 'Active for new requests' : 'Available version'}"></span>
+    </div>
+    <p class="checksum" th:text="${version.process.checksum}"></p>
+    <p><a th:href="@{/admin/configuration/forms/{id}(id=${version.process.content.startFormId})}">Inspect start form</a></p>
+    <details><summary>Exact version bindings and outcomes</summary><pre class="code-block" th:text="${version.process.content}"></pre></details>
+    <form th:if="${canActivate and !version.active}" method="post" th:action="@{/admin/configuration/versions/{id}/activation(id=${version.process.id})}">
+      <label class="radio"><input type="checkbox" required> I confirm this version should be used for new requests.</label>
+      <button class="button" type="submit">Activate this version</button>
+    </form>
+  </article>
+</main>
+</body>
+</html>

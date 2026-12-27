@@ -14,6 +14,7 @@ public class OfflineIdentityConfiguration {
                 .clientId("test-client").clientSecret("test-only").authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
                 .redirectUri("{baseUrl}/login/oauth2/code/{registrationId}").scope("openid","profile")
                 .authorizationUri("https://identity.example.invalid/authorize")
+                .providerConfigurationMetadata(java.util.Map.of("end_session_endpoint","https://identity.example.invalid/logout"))
                 .tokenUri("https://identity.example.invalid/token").jwkSetUri("https://identity.example.invalid/jwks")
                 .issuerUri("https://identity.example.invalid").userNameAttributeName("sub").build());
     }

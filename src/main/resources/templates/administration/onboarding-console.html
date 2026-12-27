@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tenant administration')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace tenant-console" data-tenant-console
+      th:with="initial=${platform and state.tenant.status == 'PROVISIONING'}, active=${state.tenant.status == 'ACTIVE'},
+               canInvite=${((initial and state.setup != null and overview.initialState == '') or active) and state.quotas['configured'] != false},
+               records=@{/administration/tenants/{id}/records(id=${state.tenant.id})},
+               manage=@{/administration/tenants/{id}/manage(id=${state.tenant.id})}, commands=@{/administration/tenants/{id}/commands(id=${state.tenant.id})}"
+      th:attr="data-start=${#strings.isEmpty(email) ? 'overview' : 'new-invitation'}">
+  <div class="page-heading tc-heading">
+    <div>
+      <div class="tc-title"><h1 th:text="${state.tenant.name}"></h1><span th:replace="~{::status(${state.tenant.status})}"></span></div>
+    </div>
+    <div class="tc-tools">
+      <a class="button button-secondary" th:href="${records}"><svg aria-hidden="true" class="icon"><use href="/css/icons.svg#search"></use></svg>Search records</a>
+      <a class="button" href="#new-invitation" th:if="${canInvite}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg>
+        <span th:text="${initial ? 'Invite administrator' : 'Invite employee'}"></span></a>
+    </div>
+  </div>
+  <nav class="tenant-tabs" aria-label="Administration sections">
+    <a href="#overview">Overview</a>
+    <a href="#members">People &amp; access</a>
+    <a href="#invite">Invitations</a>
+    <a href="#organizations">Organizations</a>
+    <a href="#operations">Account setup <span class="tc-counter" th:if="${overview.reviewCount > 0}" th:text="${overview.reviewCount}"></span></a>
+    <a href="#audit">Activity</a>
+    <a href="#capacity">Settings</a>
+  </nav>
+  <p role="status" class="notice tc-feedback" tabindex="-1" th:if="${tenantFeedback != null}" th:text="${tenantFeedback}"></p>
+  <p class="notice" th:if="${overview.limited}">Some lists are limited to 201 entries. Counts marked + are lower bounds.
+    <a th:href="${records}">Search all records</a> for older entries.</p>
+
+  <section id="overview" class="tc-panel" aria-labelledby="overview-title">
+    <h2 id="overview-title">Overview</h2>
+    <div class="tc-metrics">
+      <a class="tc-metric card" href="#members"><span class="tc-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#users"></use></svg></span>
+        <span>Active memberships</span><strong th:text="${overview.members}"></strong></a>
+      <a class="tc-metric card" href="#organizations"><span class="tc-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#building"></use></svg></span>
+        <span>Active organizations</span><strong th:text="${overview.organizations.size()}"></strong></a>
+      <a class="tc-metric card" href="#invite"><span class="tc-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#mail"></use></svg></span>
+        <span>Invitations</span><strong th:text="${overview.invites}"></strong></a>
+      <a class="tc-metric card" href="#members"><span class="tc-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg></span>
+        <span>Active administrators</span><strong th:text="${overview.admins}"></strong></a>
+    </div>
+    <div class="tc-notice" th:if="${initial}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#layers"></use></svg>
+      <div><strong>Finish setting up this tenant</strong>
+        <p th:if="${state.quotas['configured'] == false}"><a href="#capacity">Save the capacity limits</a> before inviting the first administrator.</p>
+        <p th:if="${canInvite}"><a href="#new-invitation">Invite the first administrator</a>. You can activate the tenant after they accept.</p>
+        <p th:if="${overview.initialState == 'EXPIRED'}">The first invitation expired. <a href="#invite">Revoke the expired invitation</a> to invite the administrator again.</p>
+        <p th:if="${overview.initialState != '' and overview.initialState != 'ACCEPTED' and overview.initialState != 'EXPIRED'}"><a href="#invite">Track the administrator invitation</a>. Wait for the administrator to accept before activation.</p>
+        <p th:if="${overview.initialState == 'ACCEPTED'}">The first administrator has accepted. <a href="#capacity">Review and activate this tenant</a>.</p></div>
+    </div>
+    <div class="tc-notice tc-attention" th:if="${overview.reviewCount > 0}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#alert"></use></svg>
+      <div><strong>Account setup needs attention</strong><p>Review any outstanding issues before requesting another email.</p></div>
+      <a href="#operations">Review setup</a>
+    </div>
+    <div class="tc-notice" th:if="${actions.editable and overview.approvalCount > 0}">
+      <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#clock"></use></svg>
+      <div><strong>Waiting for independent approval</strong>
+        <p>Check <a href="#members">access requests</a> and <a href="#invite">invitations</a>. A different administrator must decide.</p></div>
+    </div>
+    <div class="tc-columns">
+      <section class="card tc-section">
+        <div class="tc-row"><h3>Recent invitations</h3><a href="#invite">View all</a></div>
+        <div th:if="${overview.recentInvites.isEmpty()}" class="tc-empty"><p>No invitations yet.</p>
+          <a th:if="${canInvite}" href="#new-invitation">Create an invitation</a></div>
+        <div class="tc-preview" th:each="item : ${overview.recentInvites}">
+          <span class="tc-avatar" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(item.name,0,1))}"></span>
+          <div><strong th:text="${item.name}"></strong><small th:text="${item.email}"></small></div>
+          <span th:replace="~{::status(${actions.expiredInvites.contains(item.id) ? 'EXPIRED' : item.state})}"></span>
+        </div>
+      </section>
+      <section class="card tc-section">
+        <div class="tc-row"><h3>Recent activity</h3><a href="#audit">View activity</a></div>
+        <p class="tc-empty" th:if="${overview.recentActivity.isEmpty()}">No changes to show yet.</p>
+        <div class="tc-preview" th:each="event : ${overview.recentActivity}">
+          <span class="tc-avatar"><svg aria-hidden="true" class="icon"><use href="/css/icons.svg#activity"></use></svg></span>
+          <div><strong th:replace="~{::textLabel(${event.action})}"></strong>
+            <small><time th:datetime="${event.occurred_at}" th:text="${event.occurred_at}"></time></small></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section id="new-invitation" class="tc-panel" aria-labelledby="new-invitation-title"
+      th:with="found=${!#lists.isEmpty(candidates)}, reviewed=${initial and state.setup != null ? state.setup.administrator_email : ''},
+               searched=${!#strings.isEmpty(email)}, mismatch=${initial and searched and !#strings.equalsIgnoreCase(email, reviewed)}">
+    <div class="tc-row"><h2 id="new-invitation-title" th:text="${initial ? 'Invite the first administrator' : 'Invite an employee'}"></h2>
+      <a href="#invite">All invitations</a></div>
+    <p class="notice" th:unless="${canInvite}">Invitations are unavailable at this stage. <a href="#overview">Review tenant setup</a> before trying again.</p>
+    <div class="card tc-wizard" th:if="${canInvite}">
+      <ol aria-label="Invitation steps" class="tc-steps">
+        <li th:attr="aria-current=${(!searched or mismatch) ? 'step' : null}"><span>1</span> Check email</li>
+        <li th:attr="aria-current=${(searched and !mismatch) ? 'step' : null}"><span>2</span> Review &amp; invite</li>
+      </ol>
+      <p th:if="${initial}">Approved contact <strong th:text="${state.setup.administrator_name + ' - ' + reviewed}"></strong></p>
+      <p th:if="${mismatch}" role="alert" class="alert">That search used a different email. Check the approved address below.</p>
+      <form class="tc-form" th:if="${!searched or mismatch}" th:action="${manage + '#new-invitation'}" method="get">
+        <div><h3>Who are you inviting?</h3>
+          <p>JustBAF will check for a matching account first. Checking an email does not send an invitation.</p></div>
+        <label for="directory-email">Email address
+          <input type="email" id="directory-email" name="email" autocomplete="off" placeholder="name@company.com" th:value="${initial ? reviewed : email}" th:readonly="${initial}" maxlength="254" required>
+        </label>
+        <div><button class="button" type="submit">Check email <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></button></div>
+      </form>
+      <form class="tc-form" th:if="${searched and !mismatch}" th:action="${commands}" method="post">
+        <th:block th:replace="~{::fields(${initial ? 'INITIAL_INVITE' : 'INVITE'})}"></th:block>
+        <div class="tc-contact">
+          <div><small>Email address</small><strong th:text="${email}"></strong></div>
+          <a th:unless="${initial}" th:href="${manage + '#new-invitation'}">Change email</a>
+        </div>
+        <th:block th:if="${found}">
+          <label>Existing account
+            <select name="selectedSubject" required>
+              <option value="" selected disabled>Choose the matching account</option>
+              <option th:each="candidate : ${candidates}" th:value="${candidate.subject}" th:text="${candidate.name + ' - ' + candidate.email}"></option>
+            </select>
+          </label>
+          <p>Confirm the username and email. This invitation will use the account you select.</p>
+        </th:block>
+        <th:block th:unless="${found}">
+          <input type="hidden" name="selectedSubject" value="">
+          <p class="tc-help">No enabled account was found for that email. JustBAF will create an account and email a setup link after any required approval.</p>
+        </th:block>
+        <th:block th:unless="${initial}">
+          <input type="hidden" name="email" th:value="${email}">
+          <label>Full name<input name="name" maxlength="160" autocomplete="off" required></label>
+          <div class="tc-pair">
+            <label>Organization<select name="organizationId" required>
+              <option th:if="${overview.organizations.size() != 1}" value="">Choose an organization</option>
+              <option th:each="org : ${overview.organizations}" th:value="${org.id}" th:text="${org.name}"></option>
+            </select></label>
+            <label>Employee role<select name="bundle" id="invite-bundle"><option th:each="bundle : ${bundles}" th:value="${bundle}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(bundle,'_',' ')))}"></option></select></label>
+          </div>
+          <p th:if="${overview.organizations.isEmpty()}" class="alert">An active organization is required. <a href="#organizations">Manage organizations</a></p>
+          <label class="tc-check"><input type="checkbox" id="invite-admin" name="administrator" value="true"> Also grant tenant administrator access</label>
+          <p class="tc-help" id="invite-guidance" role="status">Requesters and readers can be invited directly. Other roles and administrator access require approval by another administrator. Administrators also need multi-factor authentication.</p>
+        </th:block>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <div class="tc-tools"><button class="button" type="submit" th:disabled="${!initial and overview.organizations.isEmpty()}">
+          <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#send"></use></svg>
+          <span id="invite-submit" th:text="${initial ? 'Start initial administrator onboarding' : 'Send invitation'}"></span></button>
+          <a th:href="${manage + '#invite'}">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </section>
+  <section id="invite" class="tc-panel" aria-labelledby="invite-title">
+    <div class="tc-row"><h2 id="invite-title">Invitations</h2>
+      <div class="tc-tools">
+        <a th:href="${records + '?collection=invitations'}">Search invitations</a>
+        <form method="get" th:action="${manage + '#invite'}"><button type="submit" class="button button-secondary">Refresh status</button></form>
+      </div>
+    </div>
+    <p class="lead">Follow each invitation from approval to acceptance. <a href="#operations">Review account setup</a> if someone has trouble receiving an email.</p>
+    <article class="tc-empty card" th:if="${state.invitations.isEmpty()}">
+      <h3>No invitations yet</h3><a href="#new-invitation" th:if="${canInvite}">Create an invitation</a>
+    </article>
+    <article class="card tc-entry" th:each="invite : ${state.invitations}" th:with="expired=${actions.expiredInvites.contains(invite.id)}">
+      <div class="tc-row"><div><h3 th:text="${invite.name}"></h3><small th:text="${invite.email}"></small></div>
+        <span th:replace="~{::status(${expired ? 'EXPIRED' : invite.state})}"></span></div>
+      <div class="tc-meta">
+        <span th:replace="~{::textLabel(${invite.bundle})}"></span>
+        <span th:if="${invite['administrator'] == true}">Tenant administrator</span>
+        <span th:if="${invite.state != 'REVOKED' and invite.state != 'ACCEPTED'}"><span th:text="${expired ? 'Expired' : 'Expires'}"></span> <time th:datetime="${invite.expires_at}" th:text="${invite.expires_at}"></time></span>
+      </div>
+      <p th:if="${!expired and invite.state == 'READY'}">The email request was accepted. Delivery is unconfirmed.</p>
+      <p th:if="${!expired and invite.state == 'PENDING'}">Check <a href="#operations">account setup</a> for progress or errors before requesting another email.</p>
+      <th:block th:replace="~{::inviteActions(${invite})}"></th:block>
+    </article>
+  </section>
+
+  <section id="members" class="tc-panel" aria-labelledby="members-title">
+    <div class="tc-row"><h2 id="members-title">People &amp; access</h2><a th:href="${records}">Search people</a></div>
+    <p class="lead">Manage employee roles and administrator assignments separately. Financial limits and approval rules still apply.</p>
+    <section class="card tc-section" th:if="${!state.approvals.isEmpty()}">
+      <div class="tc-row"><h3>Access requests</h3><a th:href="${records + '?collection=approvals'}">Search requests</a></div>
+      <p>A different authorized administrator must decide each request.</p>
+      <article class="tc-item" th:each="approval : ${state.approvals}" th:with="memberId=${approval.payload['membershipId']}">
+        <h4 th:text="${memberId == null ? 'Access request' : (overview.memberNames[memberId] ?: 'Membership ' + memberId)}"></h4>
+        <p>Requested role <span th:replace="~{::textLabel(${approval.payload['bundle']})}"></span></p>
+        <p th:if="${approval.payload['reason']}" th:text="${approval.payload['reason']}"></p>
+        <th:block th:replace="~{::approvalActions(${approval})}"></th:block>
+      </article>
+    </section>
+    <section class="card tc-section">
+      <div class="tc-row"><h3>Memberships</h3><a th:href="${records + '?collection=memberships'}">Search memberships</a></div>
+      <p class="tc-empty" th:if="${state.memberships.isEmpty()}">Employees appear here when they accept their invitations.</p>
+      <article class="tc-item" th:each="member : ${state.memberships}">
+        <div class="tc-row"><div><h4 th:text="${member.display_name}"></h4>
+          <small th:if="${member['organization_id'] != null}" th:text="${overview.orgNames[member['organization_id']]}"></small></div>
+          <span th:replace="~{::status(${member.status})}"></span></div>
+        <th:block th:if="${member.status == 'ACTIVE'}"><th:block th:replace="~{::memberActions(${member})}"></th:block></th:block>
+      </article>
+    </section>
+    <section class="card tc-section">
+      <div class="tc-row"><h3>Tenant administrators</h3><a th:href="${records + '?collection=administrators'}">Search administrators</a></div>
+      <p>The last active administrator cannot be removed. Onboard a replacement first.</p>
+      <p class="tc-empty" th:if="${state.administrators.isEmpty()}">No administrator assignments yet.</p>
+      <article class="tc-item" th:each="admin : ${state.administrators}">
+        <div class="tc-row"><h4 th:text="${admin.display_name}"></h4><span th:replace="~{::status(${admin.status})}"></span></div>
+        <th:block th:if="${admin.status == 'ACTIVE' and actions.canRemoveAdministrator}">
+          <th:block th:replace="~{::quick('REVOKE_ADMINISTRATOR','assignmentId',${admin.id},'Revoke administrator assignment',true)}"></th:block>
+        </th:block>
+      </article>
+    </section>
+    <section class="card tc-section">
+      <div class="tc-row"><h3>Active roles</h3><a th:href="${records + '?collection=access'}">Search roles</a></div>
+      <p>Removing an assignment only removes access granted by that source.</p>
+      <p class="tc-empty" th:if="${state.access.isEmpty()}">No active role assignments.</p>
+      <article class="tc-item" th:each="assignment : ${state.access}">
+        <div class="tc-row"><h4 th:text="${assignment.display_name}"></h4><span th:replace="~{::textLabel(${assignment.bundle})}"></span></div>
+        <th:block th:if="${actions.editable}"><th:block th:replace="~{::quick('REVOKE_ACCESS','assignmentId',${assignment.id},'Revoke this access source',true)}"></th:block></th:block>
+      </article>
+    </section>
+  </section>
+
+  <section id="organizations" class="tc-panel" aria-labelledby="org-title">
+    <h2 id="org-title">Organizations</h2>
+    <details class="card tc-entry" th:if="${active}">
+      <summary>Create organization</summary>
+      <form class="tc-form" th:action="${commands}" method="post">
+        <th:block th:replace="~{::fields('CREATE_ORGANIZATION')}"></th:block>
+        <div class="tc-pair"><label>Organization code<input name="code" minlength="2" maxlength="80" pattern="[A-Za-z][A-Za-z0-9_\-]{1,79}" aria-describedby="org-code-hint" required></label><label>Name<input name="name" maxlength="160" required></label></div>
+        <small id="org-code-hint">Start the code with a letter and use 2–80 letters, numbers, hyphens or underscores.</small>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <button class="button" type="submit">Create organization</button>
+      </form>
+    </details>
+    <p th:if="${state.organizations.isEmpty()}" class="tc-empty card">No organizations have been created.</p>
+    <article class="card tc-entry" th:each="org : ${state.organizations}">
+      <div class="tc-row"><div><h3 th:text="${org.name}"></h3><small th:text="${org['code']}"></small></div><span th:replace="~{::status(${org.status})}"></span></div>
+      <details th:if="${actions.editable and (org.status == 'ACTIVE' or org.status == 'INACTIVE')}" th:with="deactivate=${org.status == 'ACTIVE'}">
+        <summary th:text="${deactivate ? 'Deactivate organization' : 'Reactivate organization'}"></summary>
+        <form class="tc-form" th:action="${commands}" method="post">
+          <th:block th:replace="~{::fields('ORGANIZATION_STATUS')}"></th:block>
+          <input type="hidden" name="organizationId" th:value="${org.id}">
+          <input type="hidden" name="status" th:value="${deactivate ? 'INACTIVE' : 'ACTIVE'}">
+          <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+          <button class="button" th:classappend="${deactivate ? 'button-danger' : ''}" type="submit" th:text="${deactivate ? 'Deactivate organization' : 'Reactivate organization'}"></button>
+        </form>
+      </details>
+    </article>
+  </section>
+
+  <section id="operations" class="tc-panel" aria-labelledby="operations-title">
+    <div class="tc-row"><h2 id="operations-title">Account setup</h2>
+      <div class="tc-tools">
+        <a th:href="${records + '?collection=operations'}">Search setup history</a>
+        <form method="get" th:action="${manage + '#operations'}"><button type="submit" class="button button-secondary">Refresh status</button></form>
+      </div>
+    </div>
+    <p class="lead">Check what happened before retrying. An email may have been sent even if the outcome is unknown.</p>
+    <p th:if="${state.operations.isEmpty()}" class="tc-empty card">No account setup activity yet.</p>
+    <article class="card tc-entry" th:each="operation : ${state.operations}" th:with="contact=${operation['invitation_id'] == null ? null : overview.inviteEmails[operation['invitation_id']]}">
+      <div class="tc-row"><div><h3 th:text="${operation.kind == 'PROVISION' ? 'Invitation setup' : (operation.kind == 'REMOVE_GROUP' ? 'Remove administrator access' : 'Set up administrator access')}"></h3>
+        <small th:text="${contact ?: operation.id}"></small></div>
+        <span th:replace="~{::status(${operation.state})}"></span></div>
+      <p th:if="${operation.state == 'RECONCILIATION_REQUIRED'}">Check whether the employee received an email and review the last attempt before retrying.</p>
+      <details><summary>Attempt history</summary>
+        <dl><dt>Setup reference</dt><dd th:text="${operation.id}"></dd><dt>Stage</dt><dd th:text="${operation.stage}"></dd>
+          <dt>Attempts</dt><dd th:text="${operation.attempts}"></dd>
+          <dt>Last result</dt><dd th:text="${operation.last_code ?: 'No result yet'}"></dd></dl>
+        <p th:each="attempt : ${state.attempts}" th:if="${attempt.operation_id == operation.id}">
+          <time th:datetime="${attempt.occurred_at}" th:text="${attempt.occurred_at}"></time> · <span th:text="${attempt.outcome}"></span></p>
+      </details>
+      <th:block th:if="${operation.state == 'RETRY_WAIT' or operation.state == 'RECONCILIATION_REQUIRED'}">
+        <th:block th:replace="~{::quick('RETRY_OPERATION','operationId',${operation.id},'Reconcile and retry operation',false)}"></th:block>
+      </th:block>
+    </article>
+  </section>
+
+  <section id="audit" class="tc-panel" aria-labelledby="audit-title">
+    <div class="tc-row"><h2 id="audit-title">Activity</h2><a th:href="${records + '?collection=audit'}">Search audit history</a></div>
+    <p class="lead">The latest 100 administrative changes for this tenant.</p>
+    <p th:if="${state.audit.isEmpty()}" class="tc-empty card">No activity recorded yet.</p>
+    <article class="card tc-entry" th:each="event : ${state.audit}">
+      <div class="tc-row"><h3><span th:replace="~{::textLabel(${event.action})}"></span></h3>
+        <time th:datetime="${event.occurred_at}" th:text="${event.occurred_at}"></time></div>
+      <p th:text="${event.reason}"></p>
+      <details><summary>Audit details</summary><dl>
+        <dt>Identity provider</dt><dd th:text="${event.issuer}"></dd>
+        <dt>Administrator ID</dt><dd th:text="${event.subject}"></dd>
+        <dt>Command reference</dt><dd th:text="${event.command_key}"></dd>
+      </dl></details>
+    </article>
+  </section>
+  <section id="capacity" class="tc-panel" aria-labelledby="settings-title">
+    <div class="tc-row"><h2 id="settings-title">Tenant settings</h2><small>Revision <span th:text="${state.tenant.revision}"></span></small></div>
+    <section class="card tc-section">
+      <h3>Capacity limits</h3>
+      <p>Active accounts and reserved places for unexpired invitations count toward these limits.</p>
+      <p class="notice" th:if="${state.quotas['configured'] == false}">A platform administrator must save these limits before invitations can start.</p>
+      <dl th:unless="${platform and actions.editable}"><dt>Organizations</dt><dd th:text="${state.quotas.organizations}"></dd>
+        <dt>Memberships</dt><dd th:text="${state.quotas.memberships}"></dd>
+        <dt>Administrators</dt><dd th:text="${state.quotas.administrators}"></dd></dl>
+      <form class="tc-form" th:if="${platform and actions.editable}" th:action="${commands}" method="post">
+        <th:block th:replace="~{::fields('QUOTAS')}"></th:block>
+        <div class="tc-trio">
+          <label>Organization limit<input type="number" name="organizations" min="1" max="1000" th:value="${state.quotas.organizations}" required></label>
+          <label>Membership limit<input type="number" name="memberships" min="1" max="100000" th:value="${state.quotas.memberships}" required></label>
+          <label>Administrator limit<input type="number" name="administrators" min="1" max="1000" th:value="${state.quotas.administrators}" required></label>
+        </div>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <button class="button" type="submit">Save capacity</button>
+      </form>
+    </section>
+    <section class="card tc-section" th:if="${initial}" th:with="ready=${overview.initialState == 'ACCEPTED' and state.quotas['configured'] != false}">
+      <h3>Activation</h3>
+      <p th:unless="${ready}">Save capacity limits and wait for the first administrator to accept before activation. <a href="#overview">Review setup progress</a>.</p>
+      <form class="tc-form" th:if="${ready}" th:action="${commands}" method="post">
+        <th:block th:replace="~{::fields('ACTIVATE')}"></th:block>
+        <p>Activation checks capacity, the organization and the first administrator’s accepted invitation and verified access.</p>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <button class="button" type="submit">Activate verified tenant</button>
+      </form>
+    </section>
+    <section class="card tc-section" th:if="${active or state.tenant.status == 'PROVISIONING'}">
+      <h3>Tenant profile</h3>
+      <form class="tc-form" th:action="${commands}" method="post">
+        <th:block th:replace="~{::fields('PROFILE')}"></th:block>
+        <label>Tenant name<input name="name" th:value="${state.tenant.name}" maxlength="160" required></label>
+        <div class="tc-pair">
+          <label>Time zone<input name="timeZone" th:value="${state.profile != null ? state.profile.time_zone : 'UTC'}" maxlength="100" placeholder="Africa/Lagos" required></label>
+          <label>Currency code<input name="currency" th:value="${state.profile != null ? state.profile.currency : ''}" maxlength="3" placeholder="NGN" required></label>
+        </div>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <button class="button" type="submit">Update tenant profile</button>
+      </form>
+    </section>
+    <section class="card tc-section" th:if="${platform and (active or initial or state.tenant.status == 'SUSPENDED' or state.tenant.status == 'OFFBOARDING')}">
+      <h3>Tenant access &amp; closure</h3>
+      <details th:if="${active or state.tenant.status == 'SUSPENDED'}">
+        <summary th:text="${active ? 'Suspend tenant' : 'Restore tenant'}"></summary>
+        <form class="tc-form" th:action="${commands}" method="post">
+          <th:block th:replace="~{::fields('TENANT_STATUS')}"></th:block>
+          <input type="hidden" name="status" th:value="${active ? 'SUSPENDED' : 'ACTIVE'}">
+          <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+          <button class="button" th:classappend="${active ? 'button-danger' : ''}" type="submit" th:text="${active ? 'Suspend tenant' : 'Restore tenant'}"></button>
+        </form>
+      </details>
+      <details th:if="${active or initial}">
+        <summary>Begin offboarding</summary>
+        <form class="tc-form" th:action="${commands}" method="post">
+          <th:block th:replace="~{::fields('OFFBOARD')}"></th:block>
+          <p class="alert">This revokes the tenant’s memberships, permissions, financial grants and administrator access. It cancels pending invitations and queues group removal. Shared identities and workflow records are retained. Tasks will remain open and assigned.</p>
+          <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+          <button class="button button-danger" type="submit">Begin offboarding</button>
+        </form>
+      </details>
+      <details th:if="${state.tenant.status == 'OFFBOARDING'}">
+        <summary>Archive tenant</summary>
+        <form class="tc-form" th:action="${commands}" method="post">
+          <th:block th:replace="~{::fields('ARCHIVE')}"></th:block>
+          <label class="tc-check"><input type="checkbox" name="retentionAcknowledged" value="true" required> I acknowledge the retention policy and any outstanding workflow records and approve archival after account cleanup.</label>
+          <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+          <button class="button button-danger" type="submit">Archive after cleanup</button>
+        </form>
+      </details>
+    </section>
+  </section>
+  <footer class="tc-footer">
+    <a th:href="@{/administration}">Return to administration</a>
+    <a th:href="@{/administration/reauthenticate(returnTo=${'/administration/tenants/'+state.tenant.id+'/manage'})}">Verify your identity again</a>
+  </footer>
+</main>
+
+<!-- Shared controls for the tenant dashboard and the paginated records view. -->
+<th:block th:if="${false}">
+  <span th:fragment="textLabel(value)" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(value ?: 'Unknown','_',' ')))}"></span>
+  <span th:fragment="status(value)" class="badge tc-status" th:attr="data-state=${value}"
+        th:text="${value == 'RECONCILIATION_REQUIRED' ? 'Needs attention' : (value == 'RETRY_WAIT' ? 'Retry scheduled' : (value == 'APPROVAL_REQUIRED' ? 'Needs approval' : #strings.capitalize(#strings.toLowerCase(#strings.replace(value ?: 'Unknown','_',' ')))))}"></span>
+  <th:block th:fragment="fields(action)">
+    <input type="hidden" name="commandKey" th:value="${keys.next()}">
+    <input type="hidden" name="expectedRevision" th:value="${state.tenant.revision}">
+    <input type="hidden" name="action" th:value="${action}">
+  </th:block>
+  <details class="tc-action" th:fragment="quick(action, key, itemId, label, destructive)">
+    <summary th:classappend="${destructive ? 'tc-danger' : ''}" th:text="${label}"></summary>
+    <form class="tc-form" th:action="${commands}" method="post">
+      <th:block th:replace="~{administration/onboarding-console :: fields(${action})}"></th:block>
+      <input type="hidden" th:name="${key}" th:value="${itemId}">
+      <p class="tc-help" th:if="${action == 'RETRY_OPERATION' or action == 'RESEND_INVITE'}">This may send another email. Check the previous result first.</p>
+      <p class="tc-help" th:if="${action == 'REVOKE_MEMBERSHIP'}">Removing membership leaves any separate administrator assignment in place.</p>
+      <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+      <button class="button" th:classappend="${destructive ? 'button-danger' : ''}" type="submit" th:text="${label}"></button>
+    </form>
+  </details>
+  <th:block th:fragment="memberActions(member)">
+    <details class="tc-action" th:if="${actions.editable}"><summary>Request another role</summary>
+      <form class="tc-form" th:action="${commands}" method="post">
+        <th:block th:replace="~{administration/onboarding-console :: fields('REQUEST_ACCESS')}"></th:block>
+        <input type="hidden" name="membershipId" th:value="${member.id}">
+        <label>Employee role<select name="bundle">
+          <option th:each="bundle : ${bundles}" th:value="${bundle}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(bundle,'_',' ')))}"></option>
+        </select></label>
+        <label>Reason or approved change reference<input name="reason" maxlength="1000" required></label>
+        <button class="button" type="submit">Request independent access approval</button>
+      </form>
+    </details>
+    <th:block th:replace="~{administration/onboarding-console :: quick('REVOKE_MEMBERSHIP','membershipId',${member.id},'Revoke membership',true)}"></th:block>
+  </th:block>
+  <th:block th:fragment="inviteActions(invite)">
+    <p th:if="${invite.state == 'APPROVAL_REQUIRED' and !actions.expiredInvites.contains(invite.id) and !actions.approvableInvites.contains(invite.id)}">Awaiting approval from another administrator.</p>
+    <th:block th:if="${actions.approvableInvites.contains(invite.id)}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('APPROVE_INVITE','invitationId',${invite.id},'Approve invitation independently',false)}"></th:block>
+    </th:block>
+    <th:block th:if="${actions.editable and !actions.expiredInvites.contains(invite.id) and (invite.state == 'READY' or invite.state == 'PENDING')}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('RESEND_INVITE','invitationId',${invite.id},'Request resend',false)}"></th:block>
+    </th:block>
+    <th:block th:if="${invite.state != 'ACCEPTED' and invite.state != 'REVOKED'}">
+      <th:block th:replace="~{administration/onboarding-console :: quick('REVOKE_INVITE','invitationId',${invite.id},'Revoke invitation',true)}"></th:block>
+    </th:block>
+  </th:block>
+  <th:block th:fragment="approvalActions(approval)" th:if="${actions.editable}">
+    <th:block th:replace="~{administration/onboarding-console :: quick('APPROVE_ACCESS','approvalId',${approval.id},'Approve access',false)}"></th:block>
+    <th:block th:replace="~{administration/onboarding-console :: quick('REJECT_ACCESS','approvalId',${approval.id},'Reject access',true)}"></th:block>
+  </th:block>
+</th:block>
+</body>
+</html>

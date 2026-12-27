@@ -99,3 +99,13 @@ The Compose stack uses a superuser database role solely for disposable developme
 See [implementation status](doc/implementation-status.md) and [validation evidence](doc/qa/decision-validation-register.md) for completed work, measured checks and outstanding gates.
 
 For planned tenant provisioning and administration through the UI, see the [tenant administration implementation plan](doc/tenant-administration-implementation-plan.md). A read-only `/administration` entry and access-discovery API now exist, disabled by default through `justbaf.administration.enabled=false`. Tenant provisioning, invitations and access-management commands remain pending; Keycloak role assignment alone does not create tenant membership. See the plan?s actual implementation status and deployment prerequisites before enabling discovery.
+
+
+## Controlled first-platform-administrator setup
+
+The first-platform-administrator bootstrap UI/API is implemented behind separate disabled-by-default administration/bootstrap/IAM flags. It requires a dedicated EXECUTE-only database credential, exact time-limited deployment approval, current Keycloak platform role and recent qualified MFA. Follow the [bootstrap operator guide](doc/administration-bootstrap-guide.md), [API contract](doc/api/platform-bootstrap.md) and [actual implementation status](doc/tenant-administration-implementation-plan.md). Do not reuse the business datasource credential or enable this before the deployment/IAM qualification gates. Tenant provisioning, invitations, tenant lifecycle and general access-management commands remain pending.
+
+
+## Platform tenant setup intents
+
+Approved platform administrators can prepare/review/save a tenant setup and browse its administrative readiness through `/platform/tenants`. This uses additive V10, a separate disabled-by-default `justbaf.administration.control-plane` configuration and the reviewed tenant provisioning function-role script. Follow the [tenant setup guide](doc/tenant-setup-guide.md) and [API contract](doc/api/platform-tenants.md). It works with bootstrap disabled after root activation. New tenants stay PROVISIONING and waiting for identity provisioning: no Keycloak identity/group, invitation, tenant-admin assignment, membership or business access is created yet. Existing tenant/workflow behavior remains in scope for regression testing.

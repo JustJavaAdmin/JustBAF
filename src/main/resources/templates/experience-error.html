@@ -1,1 +1,20 @@
-<!DOCTYPE html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Continue safely · JustBAF</title><link rel="stylesheet" href="/css/justbaf.css"><link rel="stylesheet" href="/css/configuration.css"><script src="/js/experience.js" defer></script></head><body><main class="workspace narrow"><a class="back-link" href="/workspace/services">JustBAF</a><section class="card"><h1>Let’s get you back on track</h1><p class="alert" role="alert" th:text="${detail}">Your session or access may have changed. Sign in and select your workspace before trying again.</p><p>For a changed request, open its latest version and review the current information. A decision is never automatically submitted again. If access was removed, contact your workspace administrator.</p><p>Keep a copy of any unsaved text before leaving this page. File uploads must be selected again.</p><div class="form-actions"><a class="button button-secondary" href="/workspace/workflows">Open requests</a><a class="button" href="/dashboard">Sign in or choose workspace</a></div><p class="secondary" th:if="${reference}" th:text="${'Support reference: '+reference}"></p></section></main></body></html>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Continue safely · JustBAF</title><link rel="stylesheet" href="/css/justbaf.css"><script src="/js/experience.js" defer></script></head>
+<body><main id="main" class="workspace narrow recovery">
+  <a class="brand" href="/"><img src="/css/mark.svg" alt="" width="34" height="34"><span>Just<strong>BAF</strong></span></a>
+  <section class="card"><h1>We couldn’t complete that action</h1>
+    <p class="alert" role="alert" th:text="${detail}">Review your session and workspace access.</p>
+    <th:block th:if="${verificationLink != null}">
+      <p>If your verification has expired, sign in again. Check the latest status before you retry. Signing in won’t repeat the action.</p>
+      <div class="form-actions"><a class="button button-secondary" th:href="${returnLink}" th:text="${returnLink == '/onboarding' ? 'My invitations' : 'Administration'}"></a>
+        <a class="button" th:href="${verificationLink}">Verify your identity</a></div>
+    </th:block>
+    <th:block th:unless="${verificationLink != null}">
+      <p>Keep a copy of unsaved text before you leave. For a changed request, review the latest version before you try again. You’ll need to reselect any file uploads.</p>
+      <div class="form-actions"><a class="button button-secondary" href="/workspace/workflows">Open requests</a><a class="button" href="/dashboard">Sign in or choose workspace</a></div>
+    </th:block>
+    <p class="secondary support-text" th:if="${reference}" th:text="${'Support reference · '+reference}"></p>
+  </section>
+</main></body></html>

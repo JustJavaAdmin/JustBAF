@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Platform setup')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace platform-view pf-setup">
+  <a class="back-link" th:href="@{/administration}">← Administration</a>
+  <p class="eyebrow">First-time setup</p>
+  <h1>Platform administrator setup</h1>
+  <p class="lead">This one-time approval appoints the first administrator for this deployment.</p>
+  <section class="card pf-message" th:switch="${readiness.state}">
+    <span class="pf-symbol"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#shield"></use></svg></span>
+    <th:block th:case="'DISABLED'">
+      <h2>Setup is disabled</h2>
+      <p>If this is a new deployment, ask the deployment operator to approve the first administrator and enable setup.</p>
+    </th:block>
+    <th:block th:case="'RECENT_MFA_REQUIRED'">
+      <h2>Verify your identity to continue</h2>
+      <p>Use your approved administrator account and complete multi-factor authentication. If this message returns, ask your identity administrator to check your sign-in settings.</p>
+      <a class="button" th:href="@{/administration/reauthenticate(returnTo='/platform/setup')}">Verify your identity</a>
+    </th:block>
+    <th:block th:case="'NOT_ELIGIBLE'">
+      <h2>This identity is not approved for setup</h2>
+      <p>Ask your deployment operator to check which account you should use.</p>
+    </th:block>
+    <th:block th:case="'EXPIRED'">
+      <h2>The setup approval has expired</h2>
+      <p>No administrator was appointed. Request a new time-limited approval from your deployment operator.</p>
+    </th:block>
+    <th:block th:case="'EXISTING_PLATFORM'">
+      <h2>A platform administrator already exists</h2>
+      <p>First-time setup is closed. If you’ve lost access, ask your deployment operator to start the recovery process.</p>
+    </th:block>
+    <th:block th:case="'CONSUMED'">
+      <h2>Initial platform setup is complete</h2>
+      <p>The first platform administrator has been appointed. Business workspace membership and financial authority are managed separately.</p>
+      <details th:if="${result != null}"><summary>Confirmation reference</summary><code th:text="${result.entitlementId}"></code></details>
+      <a class="button" th:href="@{/administration}">Review administrator access</a>
+    </th:block>
+    <th:block th:case="'READY'">
+      <h2>Review and activate your platform entitlement</h2>
+      <p>Your account has approval to become the first platform administrator. Activating it uses this approval once and records your identity in the audit log.</p>
+    </th:block>
+    <th:block th:case="'RETRY'">
+      <h2>Setup result needs review</h2>
+      <p role="alert" class="alert" th:text="${setupError}"></p>
+      <p>Activation may already have succeeded. Retry from this page to use the same request and check the result safely.</p>
+    </th:block>
+    <form th:if="${readiness.state == 'READY' or readiness.state == 'RETRY'}" th:action="@{/platform/setup}" method="post">
+      <input type="hidden" name="commandKey" th:value="${commandKey}">
+      <p>JustBAF checks your administrator eligibility again before activation.</p>
+      <button type="submit" class="button" th:text="${readiness.state == 'RETRY' ? 'Retry activation' : 'Confirm platform administrator activation'}"></button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

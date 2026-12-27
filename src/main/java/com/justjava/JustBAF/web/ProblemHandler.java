@@ -30,6 +30,19 @@ public class ProblemHandler {
     @ModelAttribute
     void workspaceLabel(HttpServletRequest request,Model model,Authentication authentication) {
         var session=request.getSession(false);
+        var path=request.getRequestURI().substring(request.getContextPath().length());
+        boolean inAdministration=path.startsWith("/administration") || path.startsWith("/platform/");
+        boolean administrator=authentication!=null && authentication.getAuthorities().stream().anyMatch(
+                a -> "ROLE_JUSTBAF_TENANT_ADMIN".equals(a.getAuthority()) || "ROLE_JUSTBAF_PLATFORM_ADMIN".equals(a.getAuthority()));
+        model.addAttribute("administratorNavigation",administrator || inAdministration);
+        model.addAttribute("inAdministration",inAdministration);
+        model.addAttribute("platformNavigation",path.startsWith("/platform/"));
+        model.addAttribute("workspaceSelected",session!=null && WorkspaceSession.selected(session)!=null);
+        if (authentication!=null && authentication.getPrincipal() instanceof OidcUser person) {
+            String name=person.getFullName();
+            if (name==null || name.isBlank()) name=person.getGivenName();
+            if (name!=null && !name.isBlank()) model.addAttribute("accountLabel",name.strip());
+        }
         model.addAttribute("workspaceName",session==null?null:session.getAttribute("workspaceName"));
         model.addAttribute("statusLabels",java.util.Map.of("DRAFT","Draft","VALIDATED","Ready for scenarios","TESTED","Scenario checks passed","REVIEW","Awaiting independent review","APPROVED","Approved","PUBLISHED","Published","PENDING","Awaiting action","REJECTED","Rejected","COMPLETED","Completed"));
         java.util.Map<String,Boolean> navigation=java.util.Map.of();
@@ -49,7 +62,12 @@ public class ProblemHandler {
         UUID correlation=UUID.randomUUID();
         if (authentication!=null && authentication.getPrincipal() instanceof OidcUser user)
             denials.record(user.getIssuer().toString(),user.getSubject(),request.getRequestURI(),correlation);
-        ProblemDetail detail=problem(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "This action is not available in your current workspace.");
+        String path=request.getRequestURI().substring(request.getContextPath().length());
+        boolean administrative=path.startsWith("/platform/") || path.startsWith("/api/v1/platform/")
+                || path.equals("/administration") || path.startsWith("/administration/") || path.startsWith("/api/v1/administration/");
+        ProblemDetail detail=problem(HttpStatus.FORBIDDEN, "ACCESS_DENIED", administrative?
+                "This administrative action is unavailable. Check your administrator assignment and recent authentication.":
+                "This action is not available in your current workspace.");
         detail.setProperty("correlationId",correlation);
         return response(request,detail);
     }
@@ -70,6 +88,17 @@ public class ProblemHandler {
         if(!request.getRequestURI().startsWith("/api/") && java.util.Optional.ofNullable(request.getHeader("Accept")).orElse("").contains("text/html")) {
             var context=new org.thymeleaf.context.Context();context.setVariable("detail",detail.getDetail());
             context.setVariable("reference",detail.getProperties().get("correlationId"));
+            String path=request.getRequestURI().substring(request.getContextPath().length());
+            // Offer a fresh sign-in, then return to a safe GET. Never replay the failed command.
+            if (path.equals("/administration") || path.startsWith("/administration/") || path.startsWith("/platform/")
+                    || path.equals("/onboarding") || path.startsWith("/onboarding/")) {
+                String destination = path.startsWith("/onboarding") ? "/onboarding" :
+                        path.equals("/platform/setup") ? "/platform/setup" :
+                        path.startsWith("/platform/") ? "/platform/tenants" :
+                        path.matches("/administration/tenants/[a-fA-F0-9-]{36}/manage") ? path : "/administration";
+                context.setVariable("verificationLink","/administration/reauthenticate?returnTo="+destination);
+                context.setVariable("returnLink",path.startsWith("/onboarding") ? "/onboarding" : "/administration");
+            }
             return org.springframework.http.ResponseEntity.status(detail.getStatus()).contentType(new org.springframework.http.MediaType("text","html",java.nio.charset.StandardCharsets.UTF_8)).body(templates.process("experience-error",context));
         }
         return org.springframework.http.ResponseEntity.status(detail.getStatus()).body(detail);

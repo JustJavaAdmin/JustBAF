@@ -1,7 +1,44 @@
-<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" lang="en">
-<head th:replace="~{fragments/layout :: head('Requests and tasks')}"></head><body>
-<a class="skip-link" href="#main">Skip to content</a><header th:replace="~{fragments/layout :: header}"></header>
-<main id="main" class="workspace"><div class="page-heading"><div><p class="eyebrow">WORKSPACE / YOUR WORK</p><h1>Requests &amp; tasks</h1><p class="lead">Requests you submitted or are assigned to review. Showing the most recent 100.</p></div><a class="button" th:href="@{/workspace/catalogue}">Start a request</a></div>
-<div th:if="${requests.isEmpty()}" class="card empty"><h2>A clear desk</h2><p>Your requests and assigned reviews will appear here.</p><a th:href="@{/workspace/catalogue}">Browse services →</a></div>
-<div class="request-list"><article class="card request-row" th:each="request : ${requests}"><div><span class="step">EXPENSE CLAIM</span><h2><a th:href="@{/workspace/requests/{id}(id=${request.id})}" th:text="${request.purpose}"></a></h2><span class="secondary" th:text="${request.createdAt}"></span></div><strong class="money" th:text="${request.currency + ' ' + #numbers.formatDecimal(request.amount,1,'COMMA',2,'POINT')}"></strong><span class="badge" th:attr="data-outcome=${request.outcome}" th:text="${(statusLabels != null ? statusLabels[request.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(request.outcome))}"></span><a class="text-action" th:href="@{/workspace/requests/{id}(id=${request.id})}">Open request <span aria-hidden="true">→</span></a></article></div>
-</main></body></html>
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{fragments/layout :: head('Expense claims')}"></head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main id="main" class="workspace business ">
+<div class="page-heading">
+    <div>
+      <p class="eyebrow">Finance</p>
+      <h1>Expense claims</h1>
+      <p class="lead">Your 100 most recent claims and assigned expense reviews.</p>
+    </div>
+    <a class="button" th:href="@{/workspace/catalogue}"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#plus"></use></svg> Start a claim</a>
+  </div>
+  <section class="card biz-empty" th:if="${requests.isEmpty()}">
+    <span class="biz-icon"><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#check"></use></svg></span>
+    <h2>A clear desk</h2>
+    <p>Your expense claims and assigned reviews will appear here.</p>
+    <a th:href="@{/workspace/catalogue}">Open expense service <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#arrow-right"></use></svg></a>
+  </section>
+  <section th:unless="${requests.isEmpty()}" aria-labelledby="claims-heading" data-biz-list>
+    <div class="biz-toolbar">
+      <h2 id="claims-heading">Recent claims <span class="biz-count" th:text="${requests.size()}"></span></h2>
+      <label class="biz-search" hidden data-biz-search><svg class="icon" aria-hidden="true"><use href="/css/icons.svg#search"></use></svg><input type="search" aria-label="Search recent expense claims" placeholder="Search claims"></label>
+    </div>
+    <div class="card biz-register">
+      <article class="biz-row biz-claim" th:each="request : ${requests}" data-biz-item>
+        <div>
+          <h3><a th:href="@{/workspace/requests/{id}(id=${request.id})}" th:text="${request.purpose}"></a></h3>
+          <time class="secondary" th:datetime="${request.createdAt}" th:text="${request.createdAt}"></time>
+        </div>
+        <strong class="money" th:text="${request.currency + ' ' + #numbers.formatDecimal(request.amount,1,'COMMA',2,'POINT')}"></strong>
+        <span class="badge" th:attr="data-outcome=${request.outcome}" th:text="${(statusLabels != null ? statusLabels[request.outcome] : null) ?: #strings.capitalize(#strings.toLowerCase(request.outcome))}"></span>
+        <a th:class="${request.actionable ? 'button' : 'button button-secondary'}" th:href="@{/workspace/requests/{id}(id=${request.id})}" th:aria-label="${(request.actionable ? 'Review claim for ' : 'Open claim for ')+request.purpose}">
+          <span th:text="${request.actionable ? 'Review claim' : 'Open claim'}"></span> <svg class="icon" aria-hidden="true"><use href="/css/icons.svg#chevron-right"></use></svg>
+        </a>
+      </article>
+    </div>
+  </section>
+  <p class="biz-note">For other services, <a th:href="@{/workspace/workflows}">open requests and tasks</a>.</p>
+</main>
+</body>
+</html>
