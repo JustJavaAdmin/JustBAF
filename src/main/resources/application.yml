@@ -1,7 +1,10 @@
-
 spring:
   application:
     name: JustBAF
+
+  # Disable Flyway auto-configuration (used to bypass FlywayAutoConfiguration startup error)
+  flyway:
+    enabled: false
 
   datasource:
     url: ${JDBC_DATABASE_URL:jdbc:postgresql://localhost:5432/justbaf}
