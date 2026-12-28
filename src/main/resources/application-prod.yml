@@ -12,7 +12,7 @@ spring:
       client:
         provider:
           keycloak:
-            issuer-uri: ${ISSUER_URI}
+            issuer-uri: ${ISSUER_URI:https://ngcloak.justjava.tech/realms/ProcessManagement}
         registration:
           keycloak:
             client-id: ${KEYCLOAK_CLIENT_ID}
@@ -29,3 +29,11 @@ flowable:
 justbaf:
   bootstrap:
     enabled: false
+  identity:
+    admin:
+      issuer: ${ISSUER_URI:https://ngcloak.justjava.tech/realms/ProcessManagement}
+      enabled: ${KEYCLOAK_ADMIN_ENABLED:true}
+      allow-loopback-http: false
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
+      application-client-uuid: ${KEYCLOAK_APPLICATION_CLIENT_UUID}
